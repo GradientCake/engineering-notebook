@@ -1,5 +1,5 @@
 import { describe, test, expect, beforeEach, afterEach } from "bun:test";
-import { loadConfig, saveConfig, defaultConfig, expandPath, type Config } from "./config";
+import { loadConfig, saveConfig, defaultConfig, expandPath, resolveDataRobotEndpoint, type Config } from "./config";
 import { mkdtempSync, rmSync, writeFileSync } from "fs";
 import { join } from "path";
 import { homedir } from "os";
@@ -40,6 +40,9 @@ describe("config", () => {
       summary_instructions: "",
       remote_sources: [],
       auto_sync_interval: 60,
+      provider: "claude-code",
+      datarobot_endpoint: "",
+      datarobot_model: "bedrock/anthropic.claude-haiku-4-5-20251001-v1:0",
     };
     saveConfig(configPath, config);
     const loaded = loadConfig(configPath);
@@ -60,6 +63,40 @@ describe("config", () => {
 
     const loaded = loadConfig(configPath);
     expect(loaded.sources).toEqual(["/custom/path"]);
+  });
+
+  test("defaultConfig has datarobot provider fields", () => {
+    const config = defaultConfig();
+    expect(config.provider).toBe("claude-code");
+    expect(config.datarobot_endpoint).toBe("");
+    expect(typeof config.datarobot_model).toBe("string");
+    expect(config.datarobot_model.length).toBeGreaterThan(0);
+  });
+
+  test("loadConfig fills provider defaults for old config files", () => {
+    const configPath = join(tempDir, "old-config.json");
+    writeFileSync(configPath, JSON.stringify({ port: 4000 }));
+    const config = loadConfig(configPath);
+    expect(config.provider).toBe("claude-code");
+    expect(config.datarobot_endpoint).toBe("");
+  });
+
+  test("resolveDataRobotEndpoint prefers config, strips trailing slash", () => {
+    const config = { ...defaultConfig(), datarobot_endpoint: "https://app.datarobot.com/api/v2/" };
+    expect(resolveDataRobotEndpoint(config)).toBe("https://app.datarobot.com/api/v2");
+  });
+
+  test("resolveDataRobotEndpoint falls back to env then default", () => {
+    const prev = process.env.DATAROBOT_ENDPOINT;
+    try {
+      delete process.env.DATAROBOT_ENDPOINT;
+      expect(resolveDataRobotEndpoint(defaultConfig())).toBe("https://app.datarobot.com/api/v2");
+      process.env.DATAROBOT_ENDPOINT = "https://app.eu.datarobot.com/api/v2";
+      expect(resolveDataRobotEndpoint(defaultConfig())).toBe("https://app.eu.datarobot.com/api/v2");
+    } finally {
+      if (prev === undefined) delete process.env.DATAROBOT_ENDPOINT;
+      else process.env.DATAROBOT_ENDPOINT = prev;
+    }
   });
 });
 

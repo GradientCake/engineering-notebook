@@ -1,6 +1,53 @@
 import { Database } from "bun:sqlite";
+import { type Config } from "./config";
+import { createDataRobotSummarizer, type Summarizer } from "./datarobot";
 
 const SUMMARIZE_MODEL = "claude-haiku-4-5-20251001";
+
+/** Build the summarizer for the configured provider. Synchronous; the Claude path
+ *  defers its dynamic import to complete(). Throws for "datarobot" if the token is
+ *  missing — callers translate that into an error entry. */
+export function getSummarizer(config: Config): Summarizer {
+  if (config.provider === "datarobot") {
+    return createDataRobotSummarizer(config);
+  }
+  return createClaudeCodeSummarizer();
+}
+
+function createClaudeCodeSummarizer(): Summarizer {
+  return {
+    modelName: SUMMARIZE_MODEL,
+    async complete(prompt: string): Promise<string> {
+      const { query } = await import("@anthropic-ai/claude-agent-sdk");
+      let responseText = "";
+      const env = { ...process.env };
+      delete env.CLAUDECODE;
+      const result = query({
+        prompt,
+        options: {
+          model: SUMMARIZE_MODEL,
+          maxTurns: 1,
+          tools: [],
+          permissionMode: "bypassPermissions",
+          allowDangerouslySkipPermissions: true,
+          persistSession: false,
+          env,
+        },
+      });
+      for await (const message of result) {
+        if (message.type === "assistant") {
+          const content = message.message.content;
+          for (const block of content) {
+            if ("text" in block && typeof block.text === "string") {
+              responseText += block.text;
+            }
+          }
+        }
+      }
+      return responseText;
+    },
+  };
+}
 
 async function readStream(stream: ReadableStream<Uint8Array> | null): Promise<string> {
   if (!stream) return "";
@@ -337,7 +384,8 @@ export function parseSummaryResponse(response: string): SummaryResult {
 export function upsertJournalEntry(
   db: Database,
   group: SessionGroup,
-  result: SummaryResult
+  result: SummaryResult,
+  modelUsed: string
 ): void {
   if (result.skipped) {
     db.prepare(
@@ -354,7 +402,7 @@ export function upsertJournalEntry(
       group.projectId,
       JSON.stringify(group.sessionIds),
       result.skipReason || "No reason given",
-      SUMMARIZE_MODEL
+      modelUsed
     );
     return;
   }
@@ -380,74 +428,56 @@ export function upsertJournalEntry(
     result.summary,
     JSON.stringify(result.topics),
     JSON.stringify(result.openQuestions),
-    SUMMARIZE_MODEL
+    modelUsed
   );
 }
 
-/** Run LLM summarization using Claude Agent SDK */
+/** Run LLM summarization for one group via the configured provider. */
 export async function summarizeGroup(
   group: SessionGroup,
   db: Database,
-  summaryInstructions?: string
+  config: Config,
+  // Default fires only on the on-demand path; summarizeAll() builds and passes a single instance per batch
+  summarizer: Summarizer = getSummarizer(config)
 ): Promise<{ skipped: boolean; skipReason?: string }> {
-  const { query } = await import("@anthropic-ai/claude-agent-sdk");
-  const prompt = buildSummaryPrompt(group, summaryInstructions);
-
-  let responseText = "";
-
-  const env = { ...process.env };
-  delete env.CLAUDECODE;
-
-  const result = query({
-    prompt,
-    options: {
-      model: SUMMARIZE_MODEL,
-      maxTurns: 1,
-      tools: [],
-      permissionMode: "bypassPermissions",
-      allowDangerouslySkipPermissions: true,
-      persistSession: false,
-      env,
-    },
-  });
-
-  for await (const message of result) {
-    if (message.type === "assistant") {
-      const content = message.message.content;
-      for (const block of content) {
-        if ("text" in block && typeof block.text === "string") {
-          responseText += block.text;
-        }
-      }
-    }
-  }
+  const prompt = buildSummaryPrompt(group, config.summary_instructions);
+  const responseText = await summarizer.complete(prompt);
 
   if (!responseText.trim()) {
     throw new Error("Empty response from LLM");
   }
 
   const parsed = parseSummaryResponse(responseText);
-
-  upsertJournalEntry(db, group, parsed);
+  upsertJournalEntry(db, group, parsed, summarizer.modelName);
   return { skipped: parsed.skipped, skipReason: parsed.skipped ? parsed.skipReason : undefined };
 }
 
-/** Summarize all unsummarized groups */
 export async function summarizeAll(
   db: Database,
+  config: Config,
   filterDate?: string,
   filterProject?: string,
-  onProgress?: (done: number, total: number, group: SessionGroup) => void,
-  dayStartHour: number = 5,
-  summaryInstructions?: string
+  onProgress?: (done: number, total: number, group: SessionGroup) => void
 ): Promise<{ summarized: number; skipped: number; skipReasons: string[]; errors: string[] }> {
-  const groups = groupSessionsByDateAndProject(db, filterDate, filterProject, dayStartHour);
+  const groups = groupSessionsByDateAndProject(db, filterDate, filterProject, config.day_start_hour);
   let summarized = 0;
   let skipped = 0;
   const skipReasons: string[] = [];
   const errors: string[] = [];
 
-  if (groups.length > 0) {
+  if (groups.length === 0) {
+    return { summarized, skipped, skipReasons, errors };
+  }
+
+  let summarizer: Summarizer;
+  try {
+    summarizer = getSummarizer(config);
+  } catch (err) {
+    errors.push(formatSummarizeError(err));
+    return { summarized, skipped, skipReasons, errors };
+  }
+
+  if (config.provider === "claude-code") {
     const authIssue = await getClaudeAuthIssue();
     if (authIssue) {
       errors.push(authIssue);
@@ -458,7 +488,7 @@ export async function summarizeAll(
   for (const group of groups) {
     try {
       onProgress?.(summarized + skipped, groups.length, group);
-      const result = await summarizeGroup(group, db, summaryInstructions);
+      const result = await summarizeGroup(group, db, config, summarizer);
       if (result.skipped) {
         skipped++;
         if (result.skipReason) skipReasons.push(result.skipReason);

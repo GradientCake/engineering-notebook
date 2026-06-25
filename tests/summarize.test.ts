@@ -32,22 +32,23 @@ describe("upsertJournalEntry", () => {
     upsertJournalEntry(db, group, {
       skipped: true,
       skipReason: "automated test run, no problem-solving",
-    });
+    }, "skip-test-model-xyz");
 
     const row = db
-      .query(`SELECT headline, summary FROM journal_entries WHERE date = ? AND project_id = ?`)
-      .get("2026-01-15", "my-project") as { headline: string; summary: string } | null;
+      .query(`SELECT headline, summary, model_used FROM journal_entries WHERE date = ? AND project_id = ?`)
+      .get("2026-01-15", "my-project") as { headline: string; summary: string; model_used: string } | null;
 
     expect(row).not.toBeNull();
     expect(row!.headline).toBe("");
     expect(row!.summary).toBe("automated test run, no problem-solving");
+    expect(row!.model_used).toBe("skip-test-model-xyz");
   });
 
   test("stub insertion is idempotent", () => {
     const skipped = { skipped: true as const, skipReason: "trivial" };
-    upsertJournalEntry(db, group, skipped);
+    upsertJournalEntry(db, group, skipped, "test-model");
     // Second call must not throw
-    upsertJournalEntry(db, group, skipped);
+    upsertJournalEntry(db, group, skipped, "test-model");
 
     const count = db
       .query(`SELECT COUNT(*) as n FROM journal_entries WHERE date = ? AND project_id = ?`)
@@ -62,17 +63,18 @@ describe("upsertJournalEntry", () => {
       summary: "We shipped it.",
       topics: ["shipping", "deployment"],
       openQuestions: ["What about rollback?"],
-    });
+    }, "real-test-model-xyz");
 
     const row = db
       .query(
-        `SELECT headline, summary, topics, open_questions FROM journal_entries WHERE date = ? AND project_id = ?`
+        `SELECT headline, summary, topics, open_questions, model_used FROM journal_entries WHERE date = ? AND project_id = ?`
       )
       .get("2026-01-15", "my-project") as {
         headline: string;
         summary: string;
         topics: string;
         open_questions: string;
+        model_used: string;
       } | null;
 
     expect(row).not.toBeNull();
@@ -80,6 +82,7 @@ describe("upsertJournalEntry", () => {
     expect(row!.summary).toBe("We shipped it.");
     expect(JSON.parse(row!.topics)).toEqual(["shipping", "deployment"]);
     expect(JSON.parse(row!.open_questions)).toEqual(["What about rollback?"]);
+    expect(row!.model_used).toBe("real-test-model-xyz");
   });
 
   test("real entry upsert is idempotent", () => {
@@ -89,14 +92,14 @@ describe("upsertJournalEntry", () => {
       summary: "First summary.",
       topics: ["first"],
       openQuestions: [],
-    });
+    }, "idempotent-test-model-xyz");
     upsertJournalEntry(db, group, {
       skipped: false,
       headline: "Second headline",
       summary: "Second summary.",
       topics: ["second"],
       openQuestions: [],
-    });
+    }, "idempotent-test-model-xyz");
 
     const count = db
       .query(
@@ -106,9 +109,10 @@ describe("upsertJournalEntry", () => {
     expect(count.n).toBe(1);
 
     const row = db
-      .query(`SELECT headline FROM journal_entries WHERE date = ? AND project_id = ?`)
-      .get("2026-01-15", "my-project") as { headline: string } | null;
+      .query(`SELECT headline, model_used FROM journal_entries WHERE date = ? AND project_id = ?`)
+      .get("2026-01-15", "my-project") as { headline: string; model_used: string } | null;
     expect(row).not.toBeNull();
     expect(row!.headline).toBe("Second headline");
+    expect(row!.model_used).toBe("idempotent-test-model-xyz");
   });
 });

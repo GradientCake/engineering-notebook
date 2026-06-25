@@ -1,5 +1,7 @@
 import { describe, test, expect, beforeEach, afterEach } from "bun:test";
-import { groupSessionsByDateAndProject, buildSummaryPrompt, parseSummaryResponse, logicalDate, splitConversationByDay } from "./summarize";
+import { groupSessionsByDateAndProject, buildSummaryPrompt, parseSummaryResponse, logicalDate, splitConversationByDay, summarizeGroup, getSummarizer } from "./summarize";
+import { defaultConfig, type Config } from "./config";
+import type { Summarizer } from "./datarobot";
 import { initDb, closeDb } from "./db";
 import { mkdtempSync, rmSync } from "fs";
 import { join } from "path";
@@ -119,6 +121,45 @@ OPEN_QUESTIONS: []`;
     if (!result.skipped) {
       expect(result.headline).toBe("Shipped feature");
     }
+  });
+
+  test("getSummarizer returns claude-code by default", () => {
+    const s = getSummarizer(defaultConfig());
+    expect(s.modelName).toContain("claude");
+  });
+
+  test("summarizeGroup uses the injected summarizer and records its model", async () => {
+    const groups = groupSessionsByDateAndProject(db);
+    expect(groups[0]!.projectId).toBe("myapp");
+    const fake: Summarizer = {
+      modelName: "bedrock/anthropic.claude-haiku-4-5-20251001-v1:0",
+      complete: async () =>
+        `HEADLINE: Did the thing
+SUMMARY: Built and shipped the thing.
+TOPICS: ["thing"]
+OPEN_QUESTIONS: []`,
+    };
+    const config: Config = { ...defaultConfig(), provider: "datarobot" };
+    const result = await summarizeGroup(groups[0]!, db, config, fake);
+    expect(result.skipped).toBe(false);
+
+    const row = db
+      .query(`SELECT headline, model_used FROM journal_entries WHERE project_id = 'myapp'`)
+      .get() as { headline: string; model_used: string } | null;
+    expect(row).not.toBeNull();
+    expect(row!.headline).toBe("Did the thing");
+    expect(row!.model_used).toBe("bedrock/anthropic.claude-haiku-4-5-20251001-v1:0");
+  });
+
+  test("summarizeGroup persists a skip when the summarizer returns SKIP", async () => {
+    const groups = groupSessionsByDateAndProject(db);
+    const fake: Summarizer = {
+      modelName: "test-model",
+      complete: async () => "SKIP: just an automated test run",
+    };
+    const result = await summarizeGroup(groups[0]!, db, defaultConfig(), fake);
+    expect(result.skipped).toBe(true);
+    expect(result.skipReason).toContain("automated test run");
   });
 });
 

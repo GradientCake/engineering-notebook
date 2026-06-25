@@ -72,10 +72,16 @@ switch (command) {
       break;
     }
 
+    if (config.provider === "datarobot") {
+      const { checkDataRobotModel } = await import("./datarobot");
+      const warning = await checkDataRobotModel(config);
+      if (warning) console.warn(`⚠ ${warning}`);
+    }
+
     const { summarizeAll } = await import("./summarize");
-    const result = await summarizeAll(db, filterDate, filterProject, (done, total, group) => {
+    const result = await summarizeAll(db, config, filterDate, filterProject, (done, total, group) => {
       console.log(`[${done + 1}/${total}] Summarizing ${group.projectName} (${group.date})...`);
-    }, config.day_start_hour, config.summary_instructions);
+    });
 
     console.log(`Summarized: ${result.summarized}, Skipped: ${result.skipped}, Errors: ${result.errors.length}`);
     if (result.skipped > 0) {
@@ -94,6 +100,13 @@ switch (command) {
   case "serve": {
     const config = loadConfig();
     const db = initDb(config.db_path);
+
+    if (config.provider === "datarobot") {
+      const { checkDataRobotModel } = await import("./datarobot");
+      const warning = await checkDataRobotModel(config);
+      if (warning) console.warn(`⚠ ${warning}`);
+    }
+
     const { SyncManager } = await import("./sync");
     const syncManager = new SyncManager(config, db);
     const { createApp } = await import("./web/server");
