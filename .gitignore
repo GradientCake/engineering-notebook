@@ -1,0 +1,9 @@
+node_modules/
+*.db
+dist/
+.env
+*.env
+.private-journal/
+.superpowers/
+.claude/
+.DS_Store

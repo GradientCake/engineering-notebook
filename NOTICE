@@ -1,0 +1,10 @@
+engineering-notebook-dr (DataRobot internal derivative)
+
+This product includes software originally developed by Prime Radiant, Inc.
+as the "engineering-notebook" project:
+  https://github.com/prime-radiant-inc/engineering-notebook
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Modifications by DataRobot, Inc. add an optional DataRobot LLM Gateway
+summarization provider and related internal features.
