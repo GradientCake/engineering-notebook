@@ -56,19 +56,93 @@ export function renderLayout(title: string, content: LayoutContent): string {
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>${escapeHtml(title)}</title>
   <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+  <script>
+    // Apply the persisted (or system) theme before first paint to avoid a flash.
+    // Runs once on full load; HTMX swaps body fragments and never re-runs <head>.
+    (function () {
+      try {
+        var t = localStorage.getItem('theme');
+        if (t !== 'light' && t !== 'dark') {
+          t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        document.documentElement.setAttribute('data-theme', t);
+      } catch (e) {
+        document.documentElement.setAttribute('data-theme',
+          window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      }
+    })();
+  </script>
   <style>
     :root {
-      --bg: #fafaf9;
-      --surface: #f5f5f4;
-      --border: #e7e5e4;
-      --border-subtle: #f5f5f4;
-      --text: #1c1917;
-      --text-secondary: #292524;
-      --text-muted: #57534e;
-      --text-faint: #78716c;
-      --text-ghost: #a8a29e;
-      --font-serif: Georgia, 'Times New Roman', serif;
-      --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      /* Palette primitives — DataRobot cool neutrals + purple accent */
+      --dr-neutral-0: #ffffff;
+      --dr-neutral-50: #fafafc;
+      --dr-neutral-100: #f4f4f7;
+      --dr-neutral-200: #e6e6ec;
+      --dr-neutral-300: #d4d4dd;
+      --dr-neutral-400: #a0a0ad;
+      --dr-neutral-500: #71717f;
+      --dr-neutral-600: #52525e;
+      --dr-neutral-700: #3a3a44;
+      --dr-neutral-800: #26262e;
+      --dr-neutral-900: #16161d;
+      --dr-purple-100: #f0edff;
+      --dr-purple-500: #7b61ff;
+      --dr-purple-600: #6b54d6;
+      --dr-purple-700: #5847bf;
+      --dr-green-500: #16a34a;
+      --dr-red-500: #dc2626;
+      --dr-yellow-500: #ca8a04;
+
+      /* Semantic role tokens — light theme (default) */
+      --bg: var(--dr-neutral-0);
+      --surface: var(--dr-neutral-50);
+      --surface-2: var(--dr-neutral-100);
+      --border: var(--dr-neutral-200);
+      --border-subtle: var(--dr-neutral-100);
+      --text: var(--dr-neutral-900);
+      --text-secondary: var(--dr-neutral-800);
+      --text-muted: var(--dr-neutral-600);
+      --text-faint: var(--dr-neutral-500);
+      --text-ghost: var(--dr-neutral-400);
+      --accent: var(--dr-purple-600);
+      --accent-strong: var(--dr-purple-700);
+      --accent-tint: var(--dr-purple-100);
+      --accent-fg: #ffffff;
+      --success: var(--dr-green-500);
+      --warning: var(--dr-yellow-500);
+      --danger: var(--dr-red-500);
+      --link: var(--accent);
+      --mark-bg: #fde68a;
+      --mark-fg: var(--dr-neutral-900);
+      --ring: var(--dr-purple-500);
+
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+    }
+
+    /* Dark theme — overrides semantic role tokens only */
+    [data-theme="dark"] {
+      --bg: var(--dr-neutral-900);
+      --surface: var(--dr-neutral-800);
+      --surface-2: var(--dr-neutral-700);
+      --border: var(--dr-neutral-700);
+      --border-subtle: var(--dr-neutral-800);
+      --text: var(--dr-neutral-100);
+      --text-secondary: var(--dr-neutral-200);
+      --text-muted: #c4c4cf;
+      --text-faint: var(--dr-neutral-400);
+      --text-ghost: var(--dr-neutral-500);
+      --accent: #9a85ff;
+      --accent-strong: #c9bdff;
+      --accent-tint: #2a2540;
+      --accent-fg: var(--dr-neutral-900);
+      --success: #4ade80;
+      --warning: #fbbf24;
+      --danger: #f87171;
+      --mark-bg: #6f5f1c;
+      --mark-fg: #fff7d6;
+      --ring: #9a85ff;
     }
     * { margin: 0; padding: 0; box-sizing: border-box; }
     html, body { height: 100%; overflow: hidden; }
@@ -95,7 +169,7 @@ export function renderLayout(title: string, content: LayoutContent): string {
       font-weight: 700;
       font-size: 15px;
       color: var(--text);
-      font-family: var(--font-serif);
+      font-family: var(--font-sans);
       margin-right: 32px;
       text-decoration: none;
     }
@@ -113,8 +187,8 @@ export function renderLayout(title: string, content: LayoutContent): string {
     .top-bar nav a:hover { color: var(--text-muted); }
     .top-bar nav a.active {
       font-weight: 600;
-      color: var(--text);
-      border-bottom-color: var(--text);
+      color: var(--accent);
+      border-bottom-color: var(--accent);
     }
     .top-bar .spacer { flex: 1; }
     .top-bar .search-field {
@@ -142,6 +216,21 @@ export function renderLayout(title: string, content: LayoutContent): string {
       margin-left: 8px;
     }
     .top-bar .settings-link:hover { color: var(--text-muted); background: var(--surface); }
+    .theme-toggle {
+      width: 28px;
+      height: 28px;
+      border-radius: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-ghost);
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 15px;
+      margin-left: 4px;
+    }
+    .theme-toggle:hover { color: var(--text-muted); background: var(--surface); }
 
     /* Three-panel layout */
     .panels {
@@ -214,7 +303,7 @@ export function renderLayout(title: string, content: LayoutContent): string {
       color: inherit;
     }
     .index-item:hover { background: rgba(0,0,0,0.03); }
-    .index-item.selected { background: var(--bg); }
+    .index-item.selected { background: var(--accent-tint); }
     .index-item-title {
       font-size: 13px;
       color: var(--text-muted);
@@ -241,7 +330,7 @@ export function renderLayout(title: string, content: LayoutContent): string {
       color: inherit;
     }
     .entry-card:hover { background: var(--surface); }
-    .entry-card.selected { background: var(--surface); }
+    .entry-card.selected { background: var(--accent-tint); }
     .entry-label {
       font-size: 11px;
       font-weight: 600;
@@ -254,7 +343,7 @@ export function renderLayout(title: string, content: LayoutContent): string {
       font-size: 15px;
       font-weight: 600;
       color: var(--text);
-      font-family: var(--font-serif);
+      font-family: var(--font-sans);
       margin-bottom: 6px;
     }
     .entry-summary {
@@ -272,11 +361,11 @@ export function renderLayout(title: string, content: LayoutContent): string {
     .entry-tag {
       font-size: 10px;
       padding: 1px 6px;
-      background: var(--surface);
+      background: var(--accent-tint);
       border-radius: 3px;
-      color: var(--text-faint);
+      color: var(--accent-strong);
     }
-    .entry-card.selected .entry-tag { background: var(--border); }
+    .entry-card.selected .entry-tag { background: var(--surface-2); }
     .entry-stats {
       font-size: 11px;
       color: var(--text-ghost);
@@ -400,8 +489,8 @@ export function renderLayout(title: string, content: LayoutContent): string {
       font-family: var(--font-sans);
       margin-bottom: 24px;
     }
-    .search-box:focus { outline: none; border-color: var(--text-ghost); }
-    mark { background: #fef3c7; color: var(--text); padding: 1px 2px; border-radius: 2px; }
+    .search-box:focus { border-color: var(--accent); }
+    mark { background: var(--mark-bg); color: var(--mark-fg); padding: 1px 2px; border-radius: 2px; }
 
     /* Settings page */
     .settings-group { margin-bottom: 24px; }
@@ -426,12 +515,12 @@ export function renderLayout(title: string, content: LayoutContent): string {
       font-size: 13px;
       font-family: var(--font-sans);
     }
-    .settings-input:focus { outline: none; border-color: var(--text-ghost); }
+    .settings-input:focus { border-color: var(--accent); }
     textarea.settings-input { min-height: 80px; resize: vertical; }
     .settings-btn {
       padding: 8px 20px;
-      background: var(--text);
-      color: var(--bg);
+      background: var(--accent);
+      color: var(--accent-fg);
       border: none;
       border-radius: 5px;
       font-size: 13px;
@@ -460,7 +549,7 @@ export function renderLayout(title: string, content: LayoutContent): string {
       cursor: pointer;
       font-family: var(--font-sans);
     }
-    .settings-btn-danger:hover { border-color: #b91c1c; color: #b91c1c; }
+    .settings-btn-danger:hover { border-color: var(--danger); color: var(--danger); }
 
     /* Remote source cards */
     .remote-source-card {
@@ -497,8 +586,8 @@ export function renderLayout(title: string, content: LayoutContent): string {
       cursor: pointer;
     }
     .connection-status { font-size: 12px; }
-    .connection-ok { color: #16a34a; }
-    .connection-error { color: #b91c1c; font-size: 11px; }
+    .connection-ok { color: var(--success); }
+    .connection-error { color: var(--danger); font-size: 11px; }
 
     /* Sync status */
     .sync-status-panel {
@@ -519,8 +608,8 @@ export function renderLayout(title: string, content: LayoutContent): string {
       gap: 8px;
       margin-top: 6px;
     }
-    .sync-result-ok { color: #16a34a; }
-    .sync-result-error { color: #b91c1c; }
+    .sync-result-ok { color: var(--success); }
+    .sync-result-error { color: var(--danger); }
     .sync-stats {
       font-size: 12px;
       color: var(--text-faint);
@@ -557,7 +646,7 @@ export function renderLayout(title: string, content: LayoutContent): string {
     }
     .calendar-period {
       font-weight: 600;
-      font-family: var(--font-serif);
+      font-family: var(--font-sans);
       font-size: 15px;
       min-width: 0;
     }
@@ -591,9 +680,9 @@ export function renderLayout(title: string, content: LayoutContent): string {
     .calendar-mode-toggle a:first-child { border-radius: 4px 0 0 4px; }
     .calendar-mode-toggle a:last-child { border-radius: 0 4px 4px 0; border-left: none; }
     .calendar-mode-toggle a.active {
-      background: var(--text);
-      color: var(--bg);
-      border-color: var(--text);
+      background: var(--accent);
+      color: var(--accent-fg);
+      border-color: var(--accent);
     }
 
     /* Gantt grid */
@@ -683,7 +772,7 @@ export function renderLayout(title: string, content: LayoutContent): string {
       font-size: 18px;
       font-weight: 700;
       color: var(--text);
-      font-family: var(--font-serif);
+      font-family: var(--font-sans);
       margin-bottom: 20px;
     }
     .empty-state {
@@ -697,9 +786,16 @@ export function renderLayout(title: string, content: LayoutContent): string {
       padding: 2px 5px;
       border-radius: 3px;
       font-size: 0.9em;
+      font-family: var(--font-mono);
     }
-    a { color: var(--text-muted); }
+    a { color: var(--link); }
     a:hover { color: var(--text); }
+
+    /* Accessibility */
+    :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: 2px; }
+    @media (prefers-reduced-motion: reduce) {
+      .entry-card-pending { animation: none; }
+    }
   </style>
 </head>
 <body>
@@ -714,7 +810,9 @@ export function renderLayout(title: string, content: LayoutContent): string {
     <form action="/search" method="get" style="display:flex;">
       <input class="search-field" type="text" name="q" placeholder="Search...">
     </form>
-    <a href="/settings" class="settings-link" title="Settings">&#9881;</a>
+    <button class="theme-toggle" type="button" aria-label="Toggle theme" title="Toggle light/dark"
+      onclick="(function(){var d=document.documentElement;var n=d.getAttribute('data-theme')==='dark'?'light':'dark';d.setAttribute('data-theme',n);try{localStorage.setItem('theme',n);}catch(e){}})()">&#9681;</button>
+    <a href="/settings" class="settings-link" title="Settings" aria-label="Settings">&#9881;</a>
   </div>
   ${bodyHtml}
   <script>document.querySelector('.entry-card.selected')?.scrollIntoView({block:'center'})</script>

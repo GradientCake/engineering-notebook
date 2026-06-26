@@ -182,4 +182,61 @@ describe("server", () => {
       expect(html).toContain("sync-status-panel");
     });
   });
+
+  describe("theming", () => {
+    async function homeHtml(): Promise<string> {
+      const app = createApp(db, syncManager);
+      const res = await app.request("/");
+      expect(res.status).toBe(200);
+      return res.text();
+    }
+
+    test("renders a dark-theme token override block", async () => {
+      const html = await homeHtml();
+      expect(html).toContain('[data-theme="dark"]');
+    });
+
+    test("renders a theme toggle control in the top bar", async () => {
+      const html = await homeHtml();
+      expect(html).toContain('aria-label="Toggle theme"');
+    });
+
+    test("applies the persisted theme before first paint via an inline head script", async () => {
+      const html = await homeHtml();
+      const headEnd = html.indexOf("</head>");
+      const head = html.slice(0, headEnd);
+      // The pre-paint script must live in <head> so it runs before the body renders.
+      expect(head).toContain("localStorage");
+      expect(head).toContain("data-theme");
+      expect(head).toContain("prefers-color-scheme");
+      // Storage access must be guarded so a disabled localStorage can't break load.
+      expect(head).toContain("catch");
+    });
+
+    test("theme toggle degrades gracefully when storage is unavailable", async () => {
+      const html = await homeHtml();
+      const toggle = html.slice(html.indexOf('class="theme-toggle"'));
+      expect(toggle).toContain("catch(e)");
+    });
+
+    test("labels the settings control for assistive tech", async () => {
+      const html = await homeHtml();
+      expect(html).toContain('aria-label="Settings"');
+    });
+
+    test("guards non-essential animation behind prefers-reduced-motion", async () => {
+      const html = await homeHtml();
+      expect(html).toContain("prefers-reduced-motion");
+    });
+
+    test("defines a monospace font token", async () => {
+      const html = await homeHtml();
+      expect(html).toContain("ui-monospace");
+    });
+
+    test("drops the serif headline font", async () => {
+      const html = await homeHtml();
+      expect(html).not.toContain("Georgia");
+    });
+  });
 });
