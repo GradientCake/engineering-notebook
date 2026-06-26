@@ -226,4 +226,16 @@ describe("server", () => {
       expect(html).not.toContain("Georgia");
     });
   });
+
+  describe("responsive", () => {
+    test("has a mobile breakpoint that stacks the panels", async () => {
+      const app = createApp(db, syncManager);
+      const html = await (await app.request("/")).text();
+      expect(html).toContain("@media (max-width: 768px)");
+      // The stacking rule must live inside the mobile query, not the base CSS.
+      const mobile = html.slice(html.indexOf("@media (max-width: 768px)"));
+      expect(mobile).toContain(".panels");
+      expect(mobile).toContain("column");
+    });
+  });
 });

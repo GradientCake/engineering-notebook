@@ -798,6 +798,28 @@ export function renderLayout(title: string, content: LayoutContent): string {
     @media (prefers-reduced-motion: reduce) {
       .entry-card-pending { animation: none; }
     }
+
+    /* Responsive — below 768px stack the panels into one scrolling column.
+       ponytail: stacked-scroll is the lazy mobile layout; upgrade to a CSS
+       checkbox/<details> drawer (detail as the page, slide-in nav) if mobile use grows. */
+    @media (max-width: 768px) {
+      html, body { height: auto; overflow: visible; }
+      .top-bar { height: auto; flex-wrap: wrap; padding: 8px 12px; }
+      .top-bar .logo { margin-right: 16px; }
+      .top-bar form { flex: 1; }
+      .top-bar .search-field { width: 100%; }
+      .panels { flex-direction: column; overflow: visible; }
+      .panel { overflow-y: visible; }
+      .panel-index, .panel-entries {
+        width: auto;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+      .panel-detail { width: auto; }
+      .full-content { overflow: visible; }
+      .calendar-toolbar { flex-wrap: wrap; }
+      .single-content { padding: 20px 14px; }
+    }
   </style>
 </head>
 <body>
