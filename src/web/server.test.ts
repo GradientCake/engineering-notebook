@@ -238,4 +238,12 @@ describe("server", () => {
       expect(mobile).toContain("column");
     });
   });
+
+  describe("transcript", () => {
+    test("wraps long labels and content to prevent overlap/overflow", async () => {
+      const app = createApp(db, syncManager);
+      const html = await (await app.request("/")).text();
+      expect(html).toContain("overflow-wrap: break-word");
+    });
+  });
 });

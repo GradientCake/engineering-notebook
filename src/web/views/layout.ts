@@ -412,6 +412,8 @@ export function renderLayout(title: string, content: LayoutContent): string {
     }
     .msg { margin-bottom: 10px; position: relative; }
     .msg-speaker-change { margin-top: 10px; border-top: 1px solid var(--border-subtle); }
+    /* ponytail: gutter label contained via wrap; move it inline above each message
+       if the gutter ever stops earning its place (e.g. heavy mobile use). */
     .msg-label {
       position: absolute;
       left: -84px;
@@ -421,18 +423,21 @@ export function renderLayout(title: string, content: LayoutContent): string {
       font-weight: 700;
       font-size: 14px;
       color: var(--text);
+      overflow-wrap: break-word;
     }
     .msg-body-user {
       color: var(--text-secondary);
       line-height: 1.6;
       font-size: 14px;
       font-weight: 500;
+      overflow-wrap: break-word;
     }
     .msg-body-claude {
       color: var(--text-muted);
       line-height: 1.55;
       font-size: 14px;
       font-weight: 300;
+      overflow-wrap: break-word;
     }
     .msg-time {
       font-size: 11px;
