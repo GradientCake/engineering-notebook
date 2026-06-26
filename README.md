@@ -48,7 +48,7 @@ The web interface has several views:
 
 - **Journal** — Three-panel layout: date index, entries for the selected date, and entry detail with full conversation transcripts. Entries include headlines, summaries, topic tags, and open questions.
 - **Projects** — Browse all projects sorted by recency. Each project shows a timeline of journal entries with on-demand summarization for new sessions.
-- **Calendar** — Week and month views with Gantt-style bars showing project activity across dates. Days link back to the journal view.
+- **Calendar** — Week and month views with Gantt-style bars showing project activity across dates. Days link back to the journal view. Drag the project-name column divider to resize it (the width is remembered).
 - **Search** — Full-text search across journal entries and conversation transcripts with highlighted results.
 - **Settings** — Configure sources, exclusions, remote sources, summary instructions, auto-sync interval, and day start hour. Includes an iCal feed URL for subscribing in your calendar app.
 

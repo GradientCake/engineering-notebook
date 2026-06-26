@@ -68,6 +68,8 @@ export function renderLayout(title: string, content: LayoutContent): string {
           t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
         }
         document.documentElement.setAttribute('data-theme', t);
+        var clw = localStorage.getItem('calLabelW');
+        if (clw) document.documentElement.style.setProperty('--cal-label-w', clw);
       } catch (e) {
         document.documentElement.setAttribute('data-theme',
           window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
@@ -119,6 +121,7 @@ export function renderLayout(title: string, content: LayoutContent): string {
       --mark-bg: #fde68a;
       --mark-fg: var(--dr-neutral-900);
       --ring: var(--dr-purple-500);
+      --cal-label-w: 200px;
 
       --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
       --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
@@ -723,6 +726,17 @@ export function renderLayout(title: string, content: LayoutContent): string {
       left: 0;
       z-index: 2;
     }
+    .gantt-resize {
+      position: absolute;
+      top: 0;
+      right: -3px;
+      width: 7px;
+      height: 100%;
+      cursor: col-resize;
+      z-index: 3;
+      touch-action: none;
+    }
+    .gantt-resize:hover { background: var(--accent); opacity: 0.4; }
     .gantt-label {
       font-size: 12px;
       color: var(--text-muted);
@@ -838,6 +852,32 @@ export function renderLayout(title: string, content: LayoutContent): string {
   </div>
   ${bodyHtml}
   <script>document.querySelector('.entry-card.selected')?.scrollIntoView({block:'center'})</script>
+  <script>
+    // Drag the calendar name-column divider; delegated so it survives HTMX re-renders.
+    (function () {
+      var MIN = 120, MAX = 480;
+      document.addEventListener('pointerdown', function (e) {
+        var handle = e.target.closest && e.target.closest('.gantt-resize');
+        if (!handle) return;
+        e.preventDefault();
+        var startX = e.clientX;
+        var startW = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--cal-label-w')) || 200;
+        function move(ev) {
+          var w = Math.max(MIN, Math.min(MAX, startW + (ev.clientX - startX)));
+          document.documentElement.style.setProperty('--cal-label-w', w + 'px');
+        }
+        function up() {
+          document.removeEventListener('pointermove', move);
+          document.removeEventListener('pointerup', up);
+          try {
+            localStorage.setItem('calLabelW', getComputedStyle(document.documentElement).getPropertyValue('--cal-label-w').trim());
+          } catch (err) {}
+        }
+        document.addEventListener('pointermove', move);
+        document.addEventListener('pointerup', up);
+      });
+    })();
+  </script>
 </body>
 </html>`;
 }

@@ -156,10 +156,10 @@ function renderGanttGrid(days: string[], entries: CalendarEntry[], today: string
   }
 
   const cols = days.length;
-  let html = `<div class="gantt-grid" style="grid-template-columns: 140px repeat(${cols}, 1fr);">`;
+  let html = `<div class="gantt-grid" style="grid-template-columns: var(--cal-label-w, 200px) repeat(${cols}, 1fr);">`;
 
   // Header row
-  html += `<div class="gantt-corner"></div>`;
+  html += `<div class="gantt-corner"><span class="gantt-resize" title="Drag to resize"></span></div>`;
   for (const day of days) {
     const isToday = day === today;
     html += `<a class="gantt-header${isToday ? " gantt-header-today" : ""}" href="/?date=${day}">${dayLabel(day)}</a>`;
@@ -179,7 +179,8 @@ function renderGanttGrid(days: string[], entries: CalendarEntry[], today: string
   for (const project of projects) {
     const color = projectColor(project.id);
     const active = activeDays.get(project.id)!;
-    html += `<a class="gantt-label" href="/projects/${encodeURIComponent(project.id)}"><span class="gantt-label-dot" style="background:${color}"></span>${escapeHtml(project.name || project.id)}</a>`;
+    const projectName = escapeHtml(project.name || project.id);
+    html += `<a class="gantt-label" href="/projects/${encodeURIComponent(project.id)}" title="${projectName}"><span class="gantt-label-dot" style="background:${color}"></span>${projectName}</a>`;
     for (let i = 0; i < days.length; i++) {
       const day = days[i]!;
       const entry = lookup.get(`${day}|${project.id}`);
