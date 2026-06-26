@@ -1,6 +1,6 @@
 {
   "name": "engineering-notebook",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "CLI tool that ingests Claude Code sessions, generates LLM summaries, and serves a browsable engineering journal",
   "module": "src/index.ts",
   "type": "module",
