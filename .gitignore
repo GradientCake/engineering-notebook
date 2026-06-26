@@ -7,3 +7,4 @@ dist/
 .superpowers/
 .claude/
 .DS_Store
+.playwright-mcp/
