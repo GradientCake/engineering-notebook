@@ -1,18 +1,21 @@
-import { describe, test, expect } from "bun:test";
-import { parseSession, type ParsedSession } from "./parser";
-import { join } from "path";
+import { describe, expect, test } from "bun:test";
+import { join } from "node:path";
+import { parseSession } from "./parser";
 
 const fixturePath = join(import.meta.dir, "../tests/fixtures/test-session-1.jsonl");
 const codexFixturePath = join(import.meta.dir, "../tests/fixtures/test-codex-session-1.jsonl");
-const subagentFixturePath = join(import.meta.dir, "../tests/fixtures/parent-session-id/subagents/agent-aba4e4e.jsonl");
+const subagentFixturePath = join(
+  import.meta.dir,
+  "../tests/fixtures/parent-session-id/subagents/agent-aba4e4e.jsonl",
+);
 const commandFixturePath = join(import.meta.dir, "../tests/fixtures/test-command-messages.jsonl");
 const cursorFixturePath = join(
   import.meta.dir,
-  "../tests/fixtures/cursor/Users-test-GitRepos-demo-app/agent-transcripts/11111111-1111-4111-8111-111111111111/11111111-1111-4111-8111-111111111111.jsonl"
+  "../tests/fixtures/cursor/Users-test-GitRepos-demo-app/agent-transcripts/11111111-1111-4111-8111-111111111111/11111111-1111-4111-8111-111111111111.jsonl",
 );
 const cursorEpochFixturePath = join(
   import.meta.dir,
-  "../tests/fixtures/cursor/1700000000000/agent-transcripts/22222222-2222-4222-8222-222222222222/22222222-2222-4222-8222-222222222222.jsonl"
+  "../tests/fixtures/cursor/1700000000000/agent-transcripts/22222222-2222-4222-8222-222222222222/22222222-2222-4222-8222-222222222222.jsonl",
 );
 
 describe("parseSession", () => {

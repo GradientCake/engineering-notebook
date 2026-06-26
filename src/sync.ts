@@ -1,10 +1,10 @@
-import { mkdirSync } from "fs";
-import { join } from "path";
-import { homedir } from "os";
-import { Database } from "bun:sqlite";
-import type { RemoteSource, Config } from "./config";
+import type { Database } from "bun:sqlite";
+import { mkdirSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
+import type { Config, RemoteSource } from "./config";
 import { expandPath } from "./config";
-import { scanSources, ingestSessions } from "./ingest";
+import { ingestSessions, scanSources } from "./ingest";
 
 export type SyncResult = {
   name: string;
@@ -20,20 +20,11 @@ export function cacheDir(name: string): string {
     .replace(/[^a-z0-9-]/g, "-")
     .replace(/-+/g, "-")
     .replace(/^-|-$/g, "");
-  return join(
-    homedir(),
-    ".config",
-    "engineering-notebook",
-    "remotes",
-    sanitized || "unnamed"
-  );
+  return join(homedir(), ".config", "engineering-notebook", "remotes", sanitized || "unnamed");
 }
 
 /** Build the rsync command for a remote source */
-export function buildRsyncCommand(
-  source: RemoteSource,
-  destDir: string
-): string[] {
+export function buildRsyncCommand(source: RemoteSource, destDir: string): string[] {
   return [
     "rsync",
     "-az",
@@ -46,9 +37,7 @@ export function buildRsyncCommand(
 }
 
 /** Sync a single remote source. Returns the local cache path on success. */
-export async function syncRemoteSource(
-  source: RemoteSource
-): Promise<SyncResult> {
+export async function syncRemoteSource(source: RemoteSource): Promise<SyncResult> {
   const dest = cacheDir(source.name);
   mkdirSync(dest, { recursive: true });
 
@@ -67,7 +56,7 @@ export async function syncRemoteSource(
 /** Sync all enabled remote sources. Returns cache paths for successful syncs. */
 export async function syncAllRemoteSources(
   sources: RemoteSource[],
-  onProgress?: (result: SyncResult) => void
+  onProgress?: (result: SyncResult) => void,
 ): Promise<{ cachedPaths: string[]; errors: string[] }> {
   const cachedPaths: string[] = [];
   const errors: string[] = [];
@@ -89,7 +78,7 @@ export async function syncAllRemoteSources(
 export async function testConnection(host: string): Promise<string | null> {
   const proc = Bun.spawn(
     ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", host, "echo ok"],
-    { stdout: "pipe", stderr: "pipe" }
+    { stdout: "pipe", stderr: "pipe" },
   );
   const exitCode = await proc.exited;
   if (exitCode === 0) return null;
@@ -145,13 +134,10 @@ export class SyncManager {
     if (this.status.inProgress) return;
     this.status.inProgress = true;
     try {
-      const remoteSources =
-        this.config.remote_sources?.filter((s) => s.enabled) || [];
+      const remoteSources = this.config.remote_sources?.filter((s) => s.enabled) || [];
       const results: SyncResult[] = [];
       if (remoteSources.length > 0) {
-        const syncResult = await syncAllRemoteSources(remoteSources, (r) =>
-          results.push(r)
-        );
+        const syncResult = await syncAllRemoteSources(remoteSources, (r) => results.push(r));
         const sources = this.config.sources.map(expandPath);
         sources.push(...syncResult.cachedPaths);
         const files = scanSources(sources, this.config.exclude);
@@ -207,14 +193,17 @@ export class SyncManager {
   async summarizeGroup(projectId: string, date: string): Promise<number | null> {
     const { groupSessionsByDateAndProject, summarizeGroup } = await import("./summarize");
     const groups = groupSessionsByDateAndProject(
-      this.db, date, projectId, this.config.day_start_hour
+      this.db,
+      date,
+      projectId,
+      this.config.day_start_hour,
     );
     if (groups.length === 0) return null;
     const result = await summarizeGroup(groups[0]!, this.db, this.config);
     if (result.skipped) return null;
-    const row = this.db.query(
-      `SELECT id FROM journal_entries WHERE project_id = ? AND date = ?`
-    ).get(projectId, date) as { id: number } | null;
+    const row = this.db
+      .query(`SELECT id FROM journal_entries WHERE project_id = ? AND date = ?`)
+      .get(projectId, date) as { id: number } | null;
     return row?.id ?? null;
   }
 

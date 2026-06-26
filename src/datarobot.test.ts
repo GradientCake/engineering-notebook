@@ -1,6 +1,6 @@
-import { describe, test, expect, beforeEach, afterEach } from "bun:test";
-import { createDataRobotSummarizer, getDataRobotToken, checkDataRobotModel } from "./datarobot";
-import { defaultConfig, type Config } from "./config";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { type Config, defaultConfig } from "./config";
+import { checkDataRobotModel, createDataRobotSummarizer, getDataRobotToken } from "./datarobot";
 
 describe("datarobot provider", () => {
   let prevToken: string | undefined;
@@ -33,7 +33,7 @@ describe("datarobot provider", () => {
       capturedInit = init;
       return new Response(
         JSON.stringify({ choices: [{ message: { content: "HEADLINE: Did stuff" } }] }),
-        { status: 200, headers: { "content-type": "application/json" } }
+        { status: 200, headers: { "content-type": "application/json" } },
       );
     }) as unknown as typeof fetch;
 
@@ -45,7 +45,7 @@ describe("datarobot provider", () => {
     expect(capturedUrl).toBe("https://dr.example/api/v2/genai/llmgw/chat/completions");
     expect(s.modelName).toBe(config.datarobot_model);
     const headers = capturedInit!.headers as Record<string, string>;
-    expect(headers["Authorization"]).toBe("Bearer test-token");
+    expect(headers.Authorization).toBe("Bearer test-token");
     const body = JSON.parse(capturedInit!.body as string);
     expect(body.model).toBe(config.datarobot_model);
     expect(body.messages[0]).toEqual({ role: "user", content: "hello" });

@@ -1,7 +1,7 @@
-import { Database } from "bun:sqlite";
+import type { Database } from "bun:sqlite";
+import { groupSessionsByDateAndProject } from "../../summarize";
 import { escapeHtml, formatDateShort, groupByTimeBucket } from "./helpers";
 import { renderEntryConversations } from "./journal";
-import { groupSessionsByDateAndProject } from "../../summarize";
 
 type ProjectRow = {
   id: string;
@@ -35,14 +35,20 @@ export function excludeWhere(exclude: string[]): { sql: string; params: string[]
 /**
  * Panel 1: Project index sorted by recency.
  */
-export function renderProjectIndex(db: Database, selectedProject?: string, exclude: string[] = []): string {
+export function renderProjectIndex(
+  db: Database,
+  selectedProject?: string,
+  exclude: string[] = [],
+): string {
   const ex = excludeWhere(exclude);
-  const projects = db.query(`
+  const projects = db
+    .query(`
     SELECT id, display_name, last_session_at
     FROM projects
     WHERE 1=1${ex.sql}
     ORDER BY last_session_at DESC
-  `).all(...ex.params) as ProjectRow[];
+  `)
+    .all(...ex.params) as ProjectRow[];
 
   if (projects.length === 0) {
     return '<div class="empty-state">No projects yet.</div>';
@@ -51,7 +57,9 @@ export function renderProjectIndex(db: Database, selectedProject?: string, exclu
   let html = "";
   for (const p of projects) {
     const isSelected = p.id === selectedProject;
-    const lastActive = p.last_session_at ? formatDateShort(p.last_session_at.slice(0, 10)) : "No sessions";
+    const lastActive = p.last_session_at
+      ? formatDateShort(p.last_session_at.slice(0, 10))
+      : "No sessions";
     html += `<a class="index-item${isSelected ? " selected" : ""}" href="/projects/${encodeURIComponent(p.id)}" hx-get="/api/projects/timeline?project=${encodeURIComponent(p.id)}" hx-target="#panel-entries" hx-push-url="/projects/${encodeURIComponent(p.id)}">`;
     html += `<div class="index-item-title">${escapeHtml(p.display_name || p.id)}</div>`;
     html += `<div class="index-item-sub">Last active ${escapeHtml(lastActive)}</div>`;
@@ -61,7 +69,11 @@ export function renderProjectIndex(db: Database, selectedProject?: string, exclu
 }
 
 /** Render a single entry card */
-export function renderEntryCard(entry: ProjectEntryRow, projectId: string, isSelected: boolean): string {
+export function renderEntryCard(
+  entry: ProjectEntryRow,
+  projectId: string,
+  isSelected: boolean,
+): string {
   const sessionIds: string[] = JSON.parse(entry.session_ids || "[]");
   const topics: string[] = JSON.parse(entry.topics || "[]");
 
@@ -92,7 +104,11 @@ export function renderEntryCard(entry: ProjectEntryRow, projectId: string, isSel
 }
 
 /** Render a suspense placeholder for an unsummarized date group */
-function renderUnsummarizedPlaceholder(projectId: string, date: string, sessionCount: number): string {
+function renderUnsummarizedPlaceholder(
+  projectId: string,
+  date: string,
+  sessionCount: number,
+): string {
   return `<div class="entry-card entry-card-pending" hx-get="/api/projects/summarize?project=${encodeURIComponent(projectId)}&date=${encodeURIComponent(date)}" hx-trigger="revealed" hx-swap="outerHTML" hx-request='{"timeout": 120000}'>
     <div class="entry-label">${formatDateShort(date)}</div>
     <div class="entry-summary" style="color: var(--text-ghost); font-style: italic;">Generating summary\u2026 (${sessionCount} session${sessionCount !== 1 ? "s" : ""})</div>
@@ -103,21 +119,30 @@ function renderUnsummarizedPlaceholder(projectId: string, date: string, sessionC
  * Panel 2: Timeline of entries for a project, grouped by time bucket.
  * Shows existing journal entries plus suspense placeholders for unsummarized dates.
  */
-export function renderProjectTimeline(db: Database, projectId: string, selectedEntryId?: number, dayStartHour: number = 5): string {
-  const project = db.query(`SELECT display_name FROM projects WHERE id = ?`).get(projectId) as { display_name: string } | null;
+export function renderProjectTimeline(
+  db: Database,
+  projectId: string,
+  selectedEntryId?: number,
+  dayStartHour: number = 5,
+): string {
+  const project = db.query(`SELECT display_name FROM projects WHERE id = ?`).get(projectId) as {
+    display_name: string;
+  } | null;
   const name = project?.display_name || projectId;
 
   // Get existing journal entries
-  const entries = db.query(`
+  const entries = db
+    .query(`
     SELECT je.id, je.date, je.headline, je.summary, je.topics, je.session_ids, je.open_questions
     FROM journal_entries je
     WHERE je.project_id = ? AND je.headline != ''
     ORDER BY je.date DESC
-  `).all(projectId) as ProjectEntryRow[];
+  `)
+    .all(projectId) as ProjectEntryRow[];
 
   // Find unsummarized date groups using the same logical-date calculation as the summarizer
   const unsummarizedGroups = groupSessionsByDateAndProject(db, undefined, projectId, dayStartHour);
-  const unsummarizedRows = unsummarizedGroups.map(g => ({
+  const unsummarizedRows = unsummarizedGroups.map((g) => ({
     date: g.date,
     session_count: g.sessionIds.length,
   }));
@@ -130,11 +155,10 @@ export function renderProjectTimeline(db: Database, projectId: string, selectedE
   }
 
   // Merge summarized and unsummarized dates
-  const summarizedDates = new Set(entries.map(e => e.date));
-  const allDates = [...new Set([
-    ...entries.map(e => e.date),
-    ...unsummarizedRows.map(r => r.date),
-  ])].sort((a, b) => b.localeCompare(a)); // desc
+  const summarizedDates = new Set(entries.map((e) => e.date));
+  const allDates = [
+    ...new Set([...entries.map((e) => e.date), ...unsummarizedRows.map((r) => r.date)]),
+  ].sort((a, b) => b.localeCompare(a)); // desc
 
   const buckets = groupByTimeBucket(allDates);
   const entriesByDate = new Map<string, ProjectEntryRow[]>();
@@ -167,7 +191,13 @@ export function renderProjectTimeline(db: Database, projectId: string, selectedE
 /**
  * Full page content for projects tab.
  */
-export function renderProjectsPage(db: Database, projectId?: string, entryId?: number, exclude: string[] = [], dayStartHour: number = 5): {
+export function renderProjectsPage(
+  db: Database,
+  projectId?: string,
+  entryId?: number,
+  exclude: string[] = [],
+  dayStartHour: number = 5,
+): {
   panel1: string;
   panel2: string;
   panel3: string;
@@ -175,7 +205,9 @@ export function renderProjectsPage(db: Database, projectId?: string, entryId?: n
   // If no project specified, use the most recent (respecting exclude)
   if (!projectId) {
     const ex = excludeWhere(exclude);
-    const row = db.query(`SELECT id FROM projects WHERE 1=1${ex.sql} ORDER BY last_session_at DESC LIMIT 1`).get(...ex.params) as { id: string } | null;
+    const row = db
+      .query(`SELECT id FROM projects WHERE 1=1${ex.sql} ORDER BY last_session_at DESC LIMIT 1`)
+      .get(...ex.params) as { id: string } | null;
     projectId = row?.id;
   }
 
@@ -192,9 +224,11 @@ export function renderProjectsPage(db: Database, projectId?: string, entryId?: n
   if (entryId) {
     panel3 = renderEntryConversations(db, entryId);
   } else {
-    const firstEntry = db.query(`
+    const firstEntry = db
+      .query(`
       SELECT id FROM journal_entries WHERE project_id = ? AND headline != '' ORDER BY date DESC LIMIT 1
-    `).get(projectId) as { id: number } | null;
+    `)
+      .get(projectId) as { id: number } | null;
     if (firstEntry) {
       panel3 = renderEntryConversations(db, firstEntry.id);
     }

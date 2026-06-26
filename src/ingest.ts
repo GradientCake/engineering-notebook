@@ -1,20 +1,15 @@
-import { readdirSync, statSync } from "fs";
-import { join, relative } from "path";
-import { Database } from "bun:sqlite";
+import type { Database } from "bun:sqlite";
+import { readdirSync, statSync } from "node:fs";
+import { join, relative } from "node:path";
 import { parseSession } from "./parser";
 
 /** Scan source directories for .jsonl session files, applying exclude patterns */
-export function scanSources(
-  sources: string[],
-  exclude: string[]
-): string[] {
+export function scanSources(sources: string[], exclude: string[]): string[] {
   const files: string[] = [];
   const isExcluded = (name: string): boolean =>
     exclude.some((pattern) => {
       const escaped = pattern.replace(/[.+^${}()|[\]\\]/g, "\\$&");
-      const regex = new RegExp(
-        "^" + escaped.replace(/\*/g, ".*").replace(/\?/g, ".") + "$"
-      );
+      const regex = new RegExp("^" + escaped.replace(/\*/g, ".*").replace(/\?/g, ".") + "$");
       return regex.test(name);
     });
 
@@ -32,7 +27,7 @@ export function scanSources(
 
       for (const entry of entries) {
         const fullPath = join(dir, entry);
-        let stat;
+        let stat: ReturnType<typeof statSync>;
         try {
           stat = statSync(fullPath);
         } catch {
@@ -60,7 +55,7 @@ export function scanSources(
 export function ingestSessions(
   files: string[],
   db: Database,
-  force = false
+  force = false,
 ): { ingested: number; skipped: number; errors: string[] } {
   let ingested = 0;
   let skipped = 0;
@@ -117,11 +112,7 @@ export function ingestSessions(
           deleteConvo.run(session.sessionId);
           deleteSession.run(session.sessionId);
         }
-        insertProject.run(
-          projectId,
-          session.projectPath,
-          session.projectName
-        );
+        insertProject.run(projectId, session.projectPath, session.projectName);
         const isSubagent = file.includes("/subagents/") ? 1 : 0;
         insertSession.run(
           session.sessionId,
@@ -134,7 +125,7 @@ export function ingestSessions(
           session.gitBranch,
           session.version,
           session.messageCount,
-          isSubagent
+          isSubagent,
         );
         insertConvo.run(session.sessionId, session.toMarkdown());
       })();

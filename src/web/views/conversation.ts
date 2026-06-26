@@ -1,7 +1,6 @@
 import { escapeHtml, formatTimeAmPm } from "./helpers";
 
-const MESSAGE_REGEX =
-  /^\*\*([^()]+?)\s*\((?:\d{4}-\d{2}-\d{2}\s+)?(\d{2}:\d{2})\):\*\*\s*(.+)$/;
+const MESSAGE_REGEX = /^\*\*([^()]+?)\s*\((?:\d{4}-\d{2}-\d{2}\s+)?(\d{2}:\d{2})\):\*\*\s*(.+)$/;
 
 export function inferUserDisplayName(projectPath: string | null | undefined): string {
   if (!projectPath) return "User";
@@ -37,7 +36,7 @@ type ParsedMessage = {
 function parseMessages(
   markdown: string,
   userDisplayName: string,
-  assistantDisplayName: string
+  assistantDisplayName: string,
 ): ParsedMessage[] {
   const lines = markdown.split("\n");
   const messages: ParsedMessage[] = [];
@@ -50,8 +49,11 @@ function parseMessages(
       const speaker = match[1]!.trim();
       const role: "user" | "claude" = isAssistantSpeaker(speaker) ? "claude" : "user";
       const displayName =
-        speaker === "User" || speaker === "Human" ? userDisplayName :
-        isAssistantSpeaker(speaker) ? assistantDisplayName : speaker;
+        speaker === "User" || speaker === "Human"
+          ? userDisplayName
+          : isAssistantSpeaker(speaker)
+            ? assistantDisplayName
+            : speaker;
       current = {
         speaker,
         displayName,
@@ -92,7 +94,7 @@ function mergeConsecutive(messages: ParsedMessage[]): ParsedMessage[] {
 export function renderConversation(
   markdown: string,
   userDisplayName = "User",
-  assistantDisplayName = "Claude"
+  assistantDisplayName = "Claude",
 ): string {
   if (!markdown || markdown.trim() === "") {
     return '<div class="empty-state">No conversation data.</div>';
@@ -114,9 +116,7 @@ export function renderConversation(
 
     const escapedBody = escapeHtml(msg.body);
     // Convert double-newlines to paragraph breaks
-    const formattedBody = escapedBody
-      .replace(/\n\n/g, "<br><br>")
-      .replace(/\n/g, " ");
+    const formattedBody = escapedBody.replace(/\n\n/g, "<br><br>").replace(/\n/g, " ");
 
     // Insert timestamp after the first line of content
     // Find the first <br><br> or end of string

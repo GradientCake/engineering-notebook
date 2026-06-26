@@ -1,7 +1,7 @@
-import { describe, test, expect } from "bun:test";
-import { cacheDir, buildRsyncCommand } from "./sync";
-import { homedir } from "os";
-import { join } from "path";
+import { describe, expect, test } from "bun:test";
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { buildRsyncCommand, cacheDir } from "./sync";
 
 describe("sync", () => {
   describe("cacheDir", () => {
@@ -12,9 +12,7 @@ describe("sync", () => {
     });
 
     test("handles spaces and special characters", () => {
-      expect(cacheDir("My Remote!@#Server")).toBe(
-        join(base, "my-remote-server")
-      );
+      expect(cacheDir("My Remote!@#Server")).toBe(join(base, "my-remote-server"));
     });
 
     test("collapses multiple dashes", () => {

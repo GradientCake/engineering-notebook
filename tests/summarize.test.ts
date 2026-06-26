@@ -1,8 +1,8 @@
-import { describe, test, expect, beforeEach } from "bun:test";
-import { Database } from "bun:sqlite";
+import type { Database } from "bun:sqlite";
+import { beforeEach, describe, expect, test } from "bun:test";
 import { initDb } from "../src/db";
-import { upsertJournalEntry } from "../src/summarize";
 import type { SessionGroup } from "../src/summarize";
+import { upsertJournalEntry } from "../src/summarize";
 
 function makeTestDb(): Database {
   // ":memory:" gives a fresh in-memory SQLite DB each call
@@ -23,20 +23,33 @@ describe("upsertJournalEntry", () => {
   beforeEach(() => {
     db = makeTestDb();
     // Insert the project row required by the foreign key
-    db.prepare(
-      `INSERT INTO projects (id, path, display_name) VALUES (?, ?, ?)`
-    ).run("my-project", "/path/to/project", "My Project");
+    db.prepare(`INSERT INTO projects (id, path, display_name) VALUES (?, ?, ?)`).run(
+      "my-project",
+      "/path/to/project",
+      "My Project",
+    );
   });
 
   test("inserts a stub row when result is skipped", () => {
-    upsertJournalEntry(db, group, {
-      skipped: true,
-      skipReason: "automated test run, no problem-solving",
-    }, "skip-test-model-xyz");
+    upsertJournalEntry(
+      db,
+      group,
+      {
+        skipped: true,
+        skipReason: "automated test run, no problem-solving",
+      },
+      "skip-test-model-xyz",
+    );
 
     const row = db
-      .query(`SELECT headline, summary, model_used FROM journal_entries WHERE date = ? AND project_id = ?`)
-      .get("2026-01-15", "my-project") as { headline: string; summary: string; model_used: string } | null;
+      .query(
+        `SELECT headline, summary, model_used FROM journal_entries WHERE date = ? AND project_id = ?`,
+      )
+      .get("2026-01-15", "my-project") as {
+      headline: string;
+      summary: string;
+      model_used: string;
+    } | null;
 
     expect(row).not.toBeNull();
     expect(row!.headline).toBe("");
@@ -57,25 +70,30 @@ describe("upsertJournalEntry", () => {
   });
 
   test("inserts a real entry when result is not skipped", () => {
-    upsertJournalEntry(db, group, {
-      skipped: false,
-      headline: "Shipped the thing",
-      summary: "We shipped it.",
-      topics: ["shipping", "deployment"],
-      openQuestions: ["What about rollback?"],
-    }, "real-test-model-xyz");
+    upsertJournalEntry(
+      db,
+      group,
+      {
+        skipped: false,
+        headline: "Shipped the thing",
+        summary: "We shipped it.",
+        topics: ["shipping", "deployment"],
+        openQuestions: ["What about rollback?"],
+      },
+      "real-test-model-xyz",
+    );
 
     const row = db
       .query(
-        `SELECT headline, summary, topics, open_questions, model_used FROM journal_entries WHERE date = ? AND project_id = ?`
+        `SELECT headline, summary, topics, open_questions, model_used FROM journal_entries WHERE date = ? AND project_id = ?`,
       )
       .get("2026-01-15", "my-project") as {
-        headline: string;
-        summary: string;
-        topics: string;
-        open_questions: string;
-        model_used: string;
-      } | null;
+      headline: string;
+      summary: string;
+      topics: string;
+      open_questions: string;
+      model_used: string;
+    } | null;
 
     expect(row).not.toBeNull();
     expect(row!.headline).toBe("Shipped the thing");
@@ -86,25 +104,33 @@ describe("upsertJournalEntry", () => {
   });
 
   test("real entry upsert is idempotent", () => {
-    upsertJournalEntry(db, group, {
-      skipped: false,
-      headline: "First headline",
-      summary: "First summary.",
-      topics: ["first"],
-      openQuestions: [],
-    }, "idempotent-test-model-xyz");
-    upsertJournalEntry(db, group, {
-      skipped: false,
-      headline: "Second headline",
-      summary: "Second summary.",
-      topics: ["second"],
-      openQuestions: [],
-    }, "idempotent-test-model-xyz");
+    upsertJournalEntry(
+      db,
+      group,
+      {
+        skipped: false,
+        headline: "First headline",
+        summary: "First summary.",
+        topics: ["first"],
+        openQuestions: [],
+      },
+      "idempotent-test-model-xyz",
+    );
+    upsertJournalEntry(
+      db,
+      group,
+      {
+        skipped: false,
+        headline: "Second headline",
+        summary: "Second summary.",
+        topics: ["second"],
+        openQuestions: [],
+      },
+      "idempotent-test-model-xyz",
+    );
 
     const count = db
-      .query(
-        `SELECT COUNT(*) as n FROM journal_entries WHERE date = ? AND project_id = ?`
-      )
+      .query(`SELECT COUNT(*) as n FROM journal_entries WHERE date = ? AND project_id = ?`)
       .get("2026-01-15", "my-project") as { n: number };
     expect(count.n).toBe(1);
 

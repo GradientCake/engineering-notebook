@@ -1,15 +1,20 @@
+import type { Database } from "bun:sqlite";
 import { Hono } from "hono";
-import { Database } from "bun:sqlite";
-import { renderLayout } from "./views/layout";
-import { renderJournalPage, renderJournalEntries, renderEntryConversations, renderJournalDateIndex } from "./views/journal";
-import { renderProjectsPage, renderProjectTimeline, renderProjectIndex } from "./views/projects";
-import { renderSearch, renderSearchResults } from "./views/search";
-import { renderSettings, renderRemoteSourceCard, renderSyncStatus } from "./views/settings";
-import { renderSessionDetail } from "./views/session";
+import { loadConfig, type RemoteSource, resolveConfigPath, saveConfig } from "../config";
+import type { SyncManager } from "../sync";
 import { renderCalendarPage, renderIcalFeed, weekMonday } from "./views/calendar";
 import { escapeHtml } from "./views/helpers";
-import { loadConfig, saveConfig, resolveConfigPath, type RemoteSource } from "../config";
-import type { SyncManager } from "../sync";
+import {
+  renderEntryConversations,
+  renderJournalDateIndex,
+  renderJournalEntries,
+  renderJournalPage,
+} from "./views/journal";
+import { renderLayout } from "./views/layout";
+import { renderProjectsPage, renderProjectTimeline } from "./views/projects";
+import { renderSearch, renderSearchResults } from "./views/search";
+import { renderSessionDetail } from "./views/session";
+import { renderRemoteSourceCard, renderSettings, renderSyncStatus } from "./views/settings";
 
 export function createApp(db: Database, syncManager: SyncManager): Hono {
   const app = new Hono();
@@ -21,54 +26,80 @@ export function createApp(db: Database, syncManager: SyncManager): Hono {
   // Journal (default landing page)
   app.get("/", (c) => {
     const date = c.req.query("date");
-    const entryId = c.req.query("entry") ? parseInt(c.req.query("entry")!) : undefined;
+    const entryId = c.req.query("entry") ? parseInt(c.req.query("entry")!, 10) : undefined;
     const { panel1, panel2, panel3 } = renderJournalPage(db, date, entryId);
-    return c.html(renderLayout("Engineering Notebook", {
-      activeTab: "journal",
-      panel1,
-      panel2,
-      panel3,
-    }));
+    return c.html(
+      renderLayout("Engineering Notebook", {
+        activeTab: "journal",
+        panel1,
+        panel2,
+        panel3,
+      }),
+    );
   });
 
   // Projects — path-based routes (new, canonical)
   app.get("/projects/:project/:entry", (c) => {
     const config = loadConfig();
     const projectId = c.req.param("project");
-    const entryId = parseInt(c.req.param("entry"));
-    const { panel1, panel2, panel3 } = renderProjectsPage(db, projectId, isNaN(entryId) ? undefined : entryId, config.exclude, config.day_start_hour);
-    return c.html(renderLayout("Projects — Engineering Notebook", {
-      activeTab: "projects",
-      panel1,
-      panel2,
-      panel3,
-    }));
+    const entryId = parseInt(c.req.param("entry"), 10);
+    const { panel1, panel2, panel3 } = renderProjectsPage(
+      db,
+      projectId,
+      Number.isNaN(entryId) ? undefined : entryId,
+      config.exclude,
+      config.day_start_hour,
+    );
+    return c.html(
+      renderLayout("Projects — Engineering Notebook", {
+        activeTab: "projects",
+        panel1,
+        panel2,
+        panel3,
+      }),
+    );
   });
 
   app.get("/projects/:project", (c) => {
     const config = loadConfig();
     const projectId = c.req.param("project");
-    const { panel1, panel2, panel3 } = renderProjectsPage(db, projectId, undefined, config.exclude, config.day_start_hour);
-    return c.html(renderLayout("Projects — Engineering Notebook", {
-      activeTab: "projects",
-      panel1,
-      panel2,
-      panel3,
-    }));
+    const { panel1, panel2, panel3 } = renderProjectsPage(
+      db,
+      projectId,
+      undefined,
+      config.exclude,
+      config.day_start_hour,
+    );
+    return c.html(
+      renderLayout("Projects — Engineering Notebook", {
+        activeTab: "projects",
+        panel1,
+        panel2,
+        panel3,
+      }),
+    );
   });
 
   // Projects — query-param routes (kept for backwards compatibility)
   app.get("/projects", (c) => {
     const config = loadConfig();
     const projectId = c.req.query("project") || undefined;
-    const entryId = c.req.query("entry") ? parseInt(c.req.query("entry")!) : undefined;
-    const { panel1, panel2, panel3 } = renderProjectsPage(db, projectId, entryId, config.exclude, config.day_start_hour);
-    return c.html(renderLayout("Projects — Engineering Notebook", {
-      activeTab: "projects",
-      panel1,
-      panel2,
-      panel3,
-    }));
+    const entryId = c.req.query("entry") ? parseInt(c.req.query("entry")!, 10) : undefined;
+    const { panel1, panel2, panel3 } = renderProjectsPage(
+      db,
+      projectId,
+      entryId,
+      config.exclude,
+      config.day_start_hour,
+    );
+    return c.html(
+      renderLayout("Projects — Engineering Notebook", {
+        activeTab: "projects",
+        panel1,
+        panel2,
+        panel3,
+      }),
+    );
   });
 
   // Session detail — show in journal context
@@ -76,16 +107,22 @@ export function createApp(db: Database, syncManager: SyncManager): Hono {
     const sessionId = c.req.param("id");
     const panel3 = renderSessionDetail(db, sessionId);
     // Find the date for this session to select it in the index
-    const session = db.query(`SELECT date(started_at) as date FROM sessions WHERE id = ?`).get(sessionId) as { date: string } | null;
+    const session = db
+      .query(`SELECT date(started_at) as date FROM sessions WHERE id = ?`)
+      .get(sessionId) as { date: string } | null;
     const date = session?.date;
     const panel1 = renderJournalDateIndex(db, date || undefined);
-    const panel2 = date ? renderJournalEntries(db, date) : '<div class="empty-state">Session not found.</div>';
-    return c.html(renderLayout("Session — Engineering Notebook", {
-      activeTab: "journal",
-      panel1,
-      panel2,
-      panel3,
-    }));
+    const panel2 = date
+      ? renderJournalEntries(db, date)
+      : '<div class="empty-state">Session not found.</div>';
+    return c.html(
+      renderLayout("Session — Engineering Notebook", {
+        activeTab: "journal",
+        panel1,
+        panel2,
+        panel3,
+      }),
+    );
   });
 
   // Search
@@ -102,17 +139,20 @@ export function createApp(db: Database, syncManager: SyncManager): Hono {
     const config = loadConfig();
     const mode = (c.req.query("mode") === "month" ? "month" : "week") as "week" | "month";
     const today = new Date().toISOString().slice(0, 10);
-    const ref = c.req.query("ref") || (mode === "month" ? today.slice(0, 7) + "-01" : weekMonday(today));
+    const ref =
+      c.req.query("ref") || (mode === "month" ? today.slice(0, 7) + "-01" : weekMonday(today));
     const calendarHtml = renderCalendarPage(db, mode, ref, config.exclude);
     if (c.req.header("HX-Request")) {
       return c.html(calendarHtml);
     }
     const fullBody = `<div id="calendar-page">${calendarHtml}</div>`;
-    return c.html(renderLayout("Calendar — Engineering Notebook", { fullBody, activeTab: "calendar" }));
+    return c.html(
+      renderLayout("Calendar — Engineering Notebook", { fullBody, activeTab: "calendar" }),
+    );
   });
 
   // iCal feed
-  app.get("/api/calendar.ics", (c) => {
+  app.get("/api/calendar.ics", (_c) => {
     const config = loadConfig();
     const ical = renderIcalFeed(db, config.exclude);
     return new Response(ical, {
@@ -123,7 +163,9 @@ export function createApp(db: Database, syncManager: SyncManager): Hono {
   // Settings (GET)
   app.get("/settings", (c) => {
     const config = loadConfig();
-    return c.html(renderLayout("Settings — Engineering Notebook", { body: renderSettings(config) }));
+    return c.html(
+      renderLayout("Settings — Engineering Notebook", { body: renderSettings(config) }),
+    );
   });
 
   // Settings (POST)
@@ -134,11 +176,17 @@ export function createApp(db: Database, syncManager: SyncManager): Hono {
 
     config.summary_instructions = (body.summary_instructions as string) || "";
     const dayStart = parseInt((body.day_start_hour as string) || "5", 10);
-    config.day_start_hour = isNaN(dayStart) ? 5 : Math.max(0, Math.min(23, dayStart));
-    config.sources = ((body.sources as string) || "").split("\n").map(s => s.trim()).filter(Boolean);
-    config.exclude = ((body.exclude as string) || "").split("\n").map(s => s.trim()).filter(Boolean);
+    config.day_start_hour = Number.isNaN(dayStart) ? 5 : Math.max(0, Math.min(23, dayStart));
+    config.sources = ((body.sources as string) || "")
+      .split("\n")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    config.exclude = ((body.exclude as string) || "")
+      .split("\n")
+      .map((s) => s.trim())
+      .filter(Boolean);
     const port = parseInt((body.port as string) || "3000", 10);
-    config.port = isNaN(port) ? 3000 : Math.max(1, Math.min(65535, port));
+    config.port = Number.isNaN(port) ? 3000 : Math.max(1, Math.min(65535, port));
 
     // Parse remote sources — indices may be non-sequential (timestamp-based from HTMX adds)
     const remoteSources: RemoteSource[] = [];
@@ -158,7 +206,7 @@ export function createApp(db: Database, syncManager: SyncManager): Hono {
     config.remote_sources = remoteSources;
 
     const autoSync = parseInt((body.auto_sync_interval as string) || "60", 10);
-    config.auto_sync_interval = isNaN(autoSync) ? 60 : Math.max(0, autoSync);
+    config.auto_sync_interval = Number.isNaN(autoSync) ? 60 : Math.max(0, autoSync);
 
     saveConfig(configPath, config);
     syncManager.updateConfig(config);
@@ -178,8 +226,8 @@ export function createApp(db: Database, syncManager: SyncManager): Hono {
 
   // Journal: load conversation for an entry (Panel 3)
   app.get("/api/journal/conversation", (c) => {
-    const entryId = parseInt(c.req.query("entry_id") || "0");
-    const sessionIdx = parseInt(c.req.query("session_idx") || "0");
+    const entryId = parseInt(c.req.query("entry_id") || "0", 10);
+    const sessionIdx = parseInt(c.req.query("session_idx") || "0", 10);
     if (!entryId) return c.text("Missing entry_id", 400);
     return c.html(renderEntryConversations(db, entryId, sessionIdx));
   });
@@ -208,10 +256,20 @@ export function createApp(db: Database, syncManager: SyncManager): Hono {
       const entryId = await syncManager.summarizeGroup(projectId, date);
       if (entryId) {
         // Fetch the newly created entry and render it as a card
-        const entry = db.query(`
+        const entry = db
+          .query(`
           SELECT id, date, headline, summary, topics, session_ids, open_questions
           FROM journal_entries WHERE id = ?
-        `).get(entryId) as { id: number; date: string; headline: string; summary: string; topics: string; session_ids: string; open_questions: string } | null;
+        `)
+          .get(entryId) as {
+          id: number;
+          date: string;
+          headline: string;
+          summary: string;
+          topics: string;
+          session_ids: string;
+          open_questions: string;
+        } | null;
         if (entry) {
           const { renderEntryCard } = await import("./views/projects");
           return c.html(renderEntryCard(entry, projectId, false));
@@ -261,8 +319,8 @@ export function createApp(db: Database, syncManager: SyncManager): Hono {
   app.post("/api/settings/test-connection", async (c) => {
     const body = await c.req.parseBody();
     // hx-include sends the field by its indexed name, so find any remote_host_* field
-    const host = Object.entries(body)
-      .find(([k]) => k.startsWith("remote_host_"))?.[1] as string || "";
+    const host =
+      (Object.entries(body).find(([k]) => k.startsWith("remote_host_"))?.[1] as string) || "";
     if (!host) {
       return c.html(`<span class="connection-error">No host specified</span>`);
     }

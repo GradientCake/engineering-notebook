@@ -1,14 +1,12 @@
 import { Database } from "bun:sqlite";
-import { mkdirSync } from "fs";
-import { homedir } from "os";
-import { dirname, join } from "path";
+import { mkdirSync } from "node:fs";
+import { homedir } from "node:os";
+import { dirname, join } from "node:path";
 
 let _db: Database | null = null;
 
 export function initDb(dbPath: string): Database {
-  const resolvedPath = dbPath.startsWith("~/")
-    ? join(homedir(), dbPath.slice(2))
-    : dbPath;
+  const resolvedPath = dbPath.startsWith("~/") ? join(homedir(), dbPath.slice(2)) : dbPath;
   mkdirSync(dirname(resolvedPath), { recursive: true });
 
   const db = new Database(resolvedPath, { create: true });

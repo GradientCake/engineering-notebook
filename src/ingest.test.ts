@@ -1,10 +1,9 @@
-import { describe, test, expect, beforeEach, afterEach } from "bun:test";
-import { scanSources, ingestSessions } from "./ingest";
-import { initDb, closeDb } from "./db";
-import { mkdtempSync, rmSync, mkdirSync, writeFileSync, copyFileSync } from "fs";
-import { join } from "path";
-import { tmpdir } from "os";
-
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { closeDb, initDb } from "./db";
+import { ingestSessions, scanSources } from "./ingest";
 
 describe("scanSources", () => {
   let tempDir: string;
@@ -131,7 +130,9 @@ describe("ingestSessions", () => {
     copyFileSync(fixturePath, sessionFile);
 
     ingestSessions([sessionFile], db);
-    const session = db.query("SELECT is_subagent FROM sessions").get() as { is_subagent: number } | null;
+    const session = db.query("SELECT is_subagent FROM sessions").get() as {
+      is_subagent: number;
+    } | null;
     expect(session?.is_subagent).toBe(1);
   });
 
@@ -143,7 +144,9 @@ describe("ingestSessions", () => {
     copyFileSync(fixturePath, sessionFile);
 
     ingestSessions([sessionFile], db);
-    const session = db.query("SELECT is_subagent FROM sessions").get() as { is_subagent: number } | null;
+    const session = db.query("SELECT is_subagent FROM sessions").get() as {
+      is_subagent: number;
+    } | null;
     expect(session?.is_subagent).toBe(0);
   });
 
@@ -151,14 +154,19 @@ describe("ingestSessions", () => {
     const fixturePath = join(import.meta.dir, "../tests/fixtures/test-codex-session-1.jsonl");
     const codexDir = join(tempDir, "2026", "02", "24");
     mkdirSync(codexDir, { recursive: true });
-    const sessionFile = join(codexDir, "rollout-2026-02-24T09-00-00-019bf429-646d-70c2-a8b8-a0d69db3f01d.jsonl");
+    const sessionFile = join(
+      codexDir,
+      "rollout-2026-02-24T09-00-00-019bf429-646d-70c2-a8b8-a0d69db3f01d.jsonl",
+    );
     copyFileSync(fixturePath, sessionFile);
 
     const result = ingestSessions([sessionFile], db);
     expect(result.ingested).toBe(1);
     expect(result.errors.length).toBe(0);
 
-    const session = db.query("SELECT id, project_path, version, message_count FROM sessions").get() as {
+    const session = db
+      .query("SELECT id, project_path, version, message_count FROM sessions")
+      .get() as {
       id: string;
       project_path: string;
       version: string;
@@ -175,7 +183,7 @@ describe("ingestSessions", () => {
     const uuid = "11111111-1111-4111-8111-111111111111";
     const fixturePath = join(
       import.meta.dir,
-      `../tests/fixtures/cursor/Users-test-GitRepos-demo-app/agent-transcripts/${uuid}/${uuid}.jsonl`
+      `../tests/fixtures/cursor/Users-test-GitRepos-demo-app/agent-transcripts/${uuid}/${uuid}.jsonl`,
     );
     const dir = join(tempDir, "Users-test-GitRepos-demo-app", "agent-transcripts", uuid);
     mkdirSync(dir, { recursive: true });

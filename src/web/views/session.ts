@@ -1,11 +1,19 @@
-import { Database } from "bun:sqlite";
-import { inferAssistantDisplayName, inferUserDisplayName, renderConversation } from "./conversation";
+import type { Database } from "bun:sqlite";
+import {
+  inferAssistantDisplayName,
+  inferUserDisplayName,
+  renderConversation,
+} from "./conversation";
 import { escapeHtml } from "./helpers";
 
 /**
  * Render a resume command footer with copy button and source path.
  */
-export function renderSessionFooter(sessionId: string, projectPath: string, sourcePath: string): string {
+export function renderSessionFooter(
+  sessionId: string,
+  projectPath: string,
+  sourcePath: string,
+): string {
   const isCodexSession = sourcePath.includes("/.codex/sessions/");
   const resumeCmd = isCodexSession
     ? `cd ${projectPath} && codex resume ${sessionId}`
@@ -25,17 +33,25 @@ export function renderSessionFooter(sessionId: string, projectPath: string, sour
  * with basic session metadata header.
  */
 export function renderSessionDetail(db: Database, sessionId: string): string {
-  const session = db.query(`
+  const session = db
+    .query(`
     SELECT s.id, s.project_id, s.project_path, s.source_path, s.started_at, s.ended_at, s.git_branch,
            s.message_count, p.display_name, c.conversation_markdown
     FROM sessions s
     JOIN projects p ON s.project_id = p.id
     LEFT JOIN conversations c ON c.session_id = s.id
     WHERE s.id = ?
-  `).get(sessionId) as {
-    id: string; project_id: string; project_path: string; source_path: string;
-    started_at: string; ended_at: string | null;
-    git_branch: string | null; message_count: number; display_name: string;
+  `)
+    .get(sessionId) as {
+    id: string;
+    project_id: string;
+    project_path: string;
+    source_path: string;
+    started_at: string;
+    ended_at: string | null;
+    git_branch: string | null;
+    message_count: number;
+    display_name: string;
     conversation_markdown: string | null;
   } | null;
 
@@ -55,7 +71,7 @@ export function renderSessionDetail(db: Database, sessionId: string): string {
     html += renderConversation(
       session.conversation_markdown,
       inferUserDisplayName(session.project_path),
-      inferAssistantDisplayName(session.source_path)
+      inferAssistantDisplayName(session.source_path),
     );
   } else {
     html += '<div class="empty-state">No conversation data.</div>';

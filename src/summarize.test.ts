@@ -1,11 +1,19 @@
-import { describe, test, expect, beforeEach, afterEach } from "bun:test";
-import { groupSessionsByDateAndProject, buildSummaryPrompt, parseSummaryResponse, logicalDate, splitConversationByDay, summarizeGroup, getSummarizer } from "./summarize";
-import { defaultConfig, type Config } from "./config";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { type Config, defaultConfig } from "./config";
 import type { Summarizer } from "./datarobot";
-import { initDb, closeDb } from "./db";
-import { mkdtempSync, rmSync } from "fs";
-import { join } from "path";
-import { tmpdir } from "os";
+import { closeDb, initDb } from "./db";
+import {
+  buildSummaryPrompt,
+  getSummarizer,
+  groupSessionsByDateAndProject,
+  logicalDate,
+  parseSummaryResponse,
+  splitConversationByDay,
+  summarizeGroup,
+} from "./summarize";
 
 describe("summarize", () => {
   let tempDir: string;
@@ -89,7 +97,9 @@ TOPICS: ["bugfix"]`;
     const result = parseSummaryResponse(response);
     expect(result.skipped).toBe(true);
     if (result.skipped) {
-      expect(result.skipReason).toBe("Automated test run with no substantive engineering discussion");
+      expect(result.skipReason).toBe(
+        "Automated test run with no substantive engineering discussion",
+      );
     }
   });
 

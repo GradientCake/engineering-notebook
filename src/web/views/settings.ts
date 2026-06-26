@@ -1,11 +1,8 @@
-import { escapeHtml } from "./helpers";
 import type { Config, RemoteSource } from "../../config";
-import type { SyncStatus, SummarizeStats } from "../../sync";
+import type { SyncStatus } from "../../sync";
+import { escapeHtml } from "./helpers";
 
-export function renderRemoteSourceCard(
-  index: number,
-  source?: RemoteSource
-): string {
+export function renderRemoteSourceCard(index: number, source?: RemoteSource): string {
   const name = source?.name ?? "";
   const host = source?.host ?? "";
   const path = source?.path ?? "~/.claude/projects";

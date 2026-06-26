@@ -1,6 +1,17 @@
-import { Database } from "bun:sqlite";
-import { escapeHtml, formatDateShort, formatDate, formatTimeAmPm, formatTime, groupByTimeBucket } from "./helpers";
-import { inferAssistantDisplayName, inferUserDisplayName, renderConversation } from "./conversation";
+import type { Database } from "bun:sqlite";
+import {
+  inferAssistantDisplayName,
+  inferUserDisplayName,
+  renderConversation,
+} from "./conversation";
+import {
+  escapeHtml,
+  formatDate,
+  formatDateShort,
+  formatTime,
+  formatTimeAmPm,
+  groupByTimeBucket,
+} from "./helpers";
 import { renderSessionFooter } from "./session";
 
 type JournalEntryRow = {
@@ -24,21 +35,23 @@ type DateProjectsRow = {
  * Panel 1: Date index with project names under each date.
  */
 export function renderJournalDateIndex(db: Database, selectedDate?: string): string {
-  const rows = db.query(`
+  const rows = db
+    .query(`
     SELECT je.date, GROUP_CONCAT(DISTINCT p.display_name) as projects
     FROM journal_entries je
     JOIN projects p ON je.project_id = p.id
     WHERE je.headline != ''
     GROUP BY je.date
     ORDER BY je.date DESC
-  `).all() as DateProjectsRow[];
+  `)
+    .all() as DateProjectsRow[];
 
   if (rows.length === 0) {
     return '<div class="empty-state">No journal entries yet.<br>Run <code>notebook summarize</code> to generate them.</div>';
   }
 
-  const dates = rows.map(r => r.date);
-  const projectsByDate = new Map(rows.map(r => [r.date, r.projects]));
+  const dates = rows.map((r) => r.date);
+  const projectsByDate = new Map(rows.map((r) => [r.date, r.projects]));
   const buckets = groupByTimeBucket(dates);
 
   let html = "";
@@ -49,7 +62,10 @@ export function renderJournalDateIndex(db: Database, selectedDate?: string): str
       const projects = projectsByDate.get(date) || "";
       html += `<a class="index-item${isSelected ? " selected" : ""}" href="/?date=${date}" hx-get="/api/journal/entries?date=${date}" hx-target="#panel-entries" hx-push-url="/?date=${date}">`;
       html += `<div class="index-item-title">${formatDateShort(date)}</div>`;
-      const projectList = projects.split(",").map(p => escapeHtml(p.trim())).join("<br>");
+      const projectList = projects
+        .split(",")
+        .map((p) => escapeHtml(p.trim()))
+        .join("<br>");
       html += `<div class="index-item-sub">${projectList}</div>`;
       html += `</a>`;
     }
@@ -61,13 +77,15 @@ export function renderJournalDateIndex(db: Database, selectedDate?: string): str
  * Panel 2: Journal entries for a specific date.
  */
 export function renderJournalEntries(db: Database, date: string, selectedEntryId?: number): string {
-  const entries = db.query(`
+  const entries = db
+    .query(`
     SELECT je.id, je.date, je.project_id, p.display_name, je.headline, je.summary, je.topics, je.session_ids, je.open_questions
     FROM journal_entries je
     JOIN projects p ON je.project_id = p.id
     WHERE je.date = ? AND je.headline != ''
     ORDER BY p.display_name
-  `).all(date) as JournalEntryRow[];
+  `)
+    .all(date) as JournalEntryRow[];
 
   let html = `<div class="page-title">${formatDate(date)}</div>`;
 
@@ -115,11 +133,13 @@ export function renderJournalEntries(db: Database, date: string, selectedEntryId
 function getSessionTimeRange(db: Database, sessionIds: string[]): string {
   if (sessionIds.length === 0) return "";
   const placeholders = sessionIds.map(() => "?").join(",");
-  const row = db.query(`
+  const row = db
+    .query(`
     SELECT MIN(started_at) as earliest, MAX(COALESCE(ended_at, started_at)) as latest
     FROM sessions WHERE id IN (${placeholders})
-  `).get(...sessionIds) as { earliest: string; latest: string } | null;
-  if (!row || !row.earliest) return "";
+  `)
+    .get(...sessionIds) as { earliest: string; latest: string } | null;
+  if (!row?.earliest) return "";
   const start = formatTimeAmPm(formatTime(row.earliest));
   const end = formatTimeAmPm(formatTime(row.latest));
   return start === end ? start : `${start} – ${end}`;
@@ -129,14 +149,20 @@ function getSessionTimeRange(db: Database, sessionIds: string[]): string {
  * Full page content: picks the selected or most recent date,
  * returns all three panel contents.
  */
-export function renderJournalPage(db: Database, date?: string, entryId?: number): {
+export function renderJournalPage(
+  db: Database,
+  date?: string,
+  entryId?: number,
+): {
   panel1: string;
   panel2: string;
   panel3: string;
 } {
   // If no date specified, use the most recent
   if (!date) {
-    const row = db.query(`SELECT date FROM journal_entries WHERE headline != '' ORDER BY date DESC LIMIT 1`).get() as { date: string } | null;
+    const row = db
+      .query(`SELECT date FROM journal_entries WHERE headline != '' ORDER BY date DESC LIMIT 1`)
+      .get() as { date: string } | null;
     date = row?.date;
   }
 
@@ -159,8 +185,14 @@ export function renderJournalPage(db: Database, date?: string, entryId?: number)
 /**
  * Render conversations for a journal entry (for Panel 3).
  */
-export function renderEntryConversations(db: Database, entryId: number, sessionIndex: number = 0): string {
-  const entry = db.query(`SELECT session_ids FROM journal_entries WHERE id = ?`).get(entryId) as { session_ids: string } | null;
+export function renderEntryConversations(
+  db: Database,
+  entryId: number,
+  sessionIndex: number = 0,
+): string {
+  const entry = db.query(`SELECT session_ids FROM journal_entries WHERE id = ?`).get(entryId) as {
+    session_ids: string;
+  } | null;
   if (!entry) return '<div class="empty-state">Entry not found.</div>';
 
   const sessionIds: string[] = JSON.parse(entry.session_ids || "[]");
@@ -169,12 +201,18 @@ export function renderEntryConversations(db: Database, entryId: number, sessionI
   const idx = Math.max(0, Math.min(sessionIndex, sessionIds.length - 1));
   const sessionId = sessionIds[idx]!;
 
-  const convo = db.query(`
+  const convo = db
+    .query(`
     SELECT c.conversation_markdown, s.project_path, s.source_path
     FROM conversations c
     JOIN sessions s ON s.id = c.session_id
     WHERE c.session_id = ?
-  `).get(sessionId) as { conversation_markdown: string; project_path: string; source_path: string } | null;
+  `)
+    .get(sessionId) as {
+    conversation_markdown: string;
+    project_path: string;
+    source_path: string;
+  } | null;
 
   let html = `<button class="panel-dismiss" onclick="this.parentElement.innerHTML='<div class=\\'empty-state\\'>Select an entry to view conversations.</div>'">&times;</button>`;
   // Session navigator
@@ -194,13 +232,15 @@ export function renderEntryConversations(db: Database, entryId: number, sessionI
     html += renderConversation(
       convo.conversation_markdown,
       inferUserDisplayName(convo.project_path),
-      inferAssistantDisplayName(convo.source_path)
+      inferAssistantDisplayName(convo.source_path),
     );
   } else {
     html += '<div class="empty-state">Conversation not available.</div>';
   }
 
-  const sessionMeta = db.query(`SELECT project_path, source_path FROM sessions WHERE id = ?`).get(sessionId) as { project_path: string; source_path: string } | null;
+  const sessionMeta = db
+    .query(`SELECT project_path, source_path FROM sessions WHERE id = ?`)
+    .get(sessionId) as { project_path: string; source_path: string } | null;
   if (sessionMeta) {
     html += renderSessionFooter(sessionId, sessionMeta.project_path, sessionMeta.source_path);
   }

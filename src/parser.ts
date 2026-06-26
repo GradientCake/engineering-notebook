@@ -1,5 +1,5 @@
-import { readFileSync, statSync } from "fs";
-import { basename } from "path";
+import { readFileSync, statSync } from "node:fs";
+import { basename } from "node:path";
 
 export type MessageRole = "user" | "assistant";
 
@@ -154,7 +154,7 @@ function extractAssistantText(content: string | ContentBlock[]): string | null {
 
 function extractCodexText(
   content: Array<{ type?: string; text?: string }> | undefined,
-  role: "user" | "assistant"
+  role: "user" | "assistant",
 ): string | null {
   if (!content || content.length === 0) return null;
   const type = role === "user" ? "input_text" : "output_text";
@@ -364,9 +364,7 @@ export function parseSession(filePath: string): ParsedSession {
         const time = msg.timestamp.slice(0, 16).replace("T", " ");
         const speaker = msg.role === "user" ? userDisplayName : assistantDisplayName;
         const firstLine = msg.text.split("\n")[0];
-        const truncated = msg.text.includes("\n")
-          ? firstLine + " [...]"
-          : firstLine;
+        const truncated = msg.text.includes("\n") ? firstLine + " [...]" : firstLine;
         md += `**${speaker} (${time}):** ${truncated}\n`;
       }
 

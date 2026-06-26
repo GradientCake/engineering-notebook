@@ -1,5 +1,5 @@
-import { Database } from "bun:sqlite";
-import { type Config } from "./config";
+import type { Database } from "bun:sqlite";
+import type { Config } from "./config";
 import { createDataRobotSummarizer, type Summarizer } from "./datarobot";
 
 const SUMMARIZE_MODEL = "claude-haiku-4-5-20251001";
@@ -106,7 +106,7 @@ export function logicalDate(timestamp: string, dayStartHour: number): string {
   // timestamp is "YYYY-MM-DD HH:MM" or ISO format
   const normalized = timestamp.replace("T", " ");
   const dateStr = normalized.slice(0, 10);
-  const hour = parseInt(normalized.slice(11, 13));
+  const hour = parseInt(normalized.slice(11, 13), 10);
   if (hour < dayStartHour) {
     // Belongs to previous day
     const d = new Date(dateStr + "T12:00:00Z");
@@ -139,7 +139,7 @@ type ConvoRow = {
  *  the caller can fall back to the session's started_at date. */
 export function splitConversationByDay(
   markdown: string,
-  dayStartHour: number
+  dayStartHour: number,
 ): Map<string, string> | null {
   const byDay = new Map<string, string[]>();
   let currentDay: string | null = null;
@@ -147,9 +147,7 @@ export function splitConversationByDay(
 
   for (const line of markdown.split("\n")) {
     // Match **Speaker (YYYY-MM-DD HH:MM):**
-    const match = line.match(
-      /^\*\*\w+\s+\((\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2})\):\*\*/
-    );
+    const match = line.match(/^\*\*\w+\s+\((\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2})\):\*\*/);
     if (match) {
       foundAny = true;
       currentDay = logicalDate(match[1]!, dayStartHour);
@@ -178,7 +176,7 @@ export function groupSessionsByDateAndProject(
   db: Database,
   filterDate?: string,
   filterProject?: string,
-  dayStartHour: number = 5
+  dayStartHour: number = 5,
 ): SessionGroup[] {
   // Build a simple WHERE clause — no NOT EXISTS in SQL.
   // We filter out already-summarized (project, date) combos in TypeScript
@@ -206,26 +204,22 @@ export function groupSessionsByDateAndProject(
       JOIN projects p ON s.project_id = p.id
       ${whereClause}
       ORDER BY s.started_at
-    `
+    `,
     )
     .all(...params) as ConvoRow[];
 
   // Build set of already-summarized (project, date) combos
-  const summarizedRows = db
-    .query(`SELECT project_id, date FROM journal_entries`)
-    .all() as { project_id: string; date: string }[];
-  const summarized = new Set(
-    summarizedRows.map((r) => `${r.date}|${r.project_id}`)
-  );
+  const summarizedRows = db.query(`SELECT project_id, date FROM journal_entries`).all() as {
+    project_id: string;
+    date: string;
+  }[];
+  const summarized = new Set(summarizedRows.map((r) => `${r.date}|${r.project_id}`));
 
   // Group by (logical-date, project)
   const groups = new Map<string, SessionGroup>();
 
   for (const row of rows) {
-    const dayChunks = splitConversationByDay(
-      row.conversation_markdown,
-      dayStartHour
-    );
+    const dayChunks = splitConversationByDay(row.conversation_markdown, dayStartHour);
 
     if (dayChunks) {
       // New-format timestamps: split across logical dates
@@ -248,10 +242,7 @@ export function groupSessionsByDateAndProject(
       }
     } else {
       // Old-format timestamps: fall back to session's started_at date
-      const fallbackDay = logicalDate(
-        row.date + " 12:00",
-        dayStartHour
-      );
+      const fallbackDay = logicalDate(row.date + " 12:00", dayStartHour);
       const key = `${fallbackDay}|${row.project_id}`;
       if (!groups.has(key)) {
         groups.set(key, {
@@ -333,7 +324,13 @@ ${conversationText}${customInstructions}`;
 
 export type SummaryResult =
   | { skipped: true; skipReason: string }
-  | { skipped: false; headline: string; summary: string; topics: string[]; openQuestions: string[] };
+  | {
+      skipped: false;
+      headline: string;
+      summary: string;
+      topics: string[];
+      openQuestions: string[];
+    };
 
 /** Parse the LLM response into structured fields */
 export function parseSummaryResponse(response: string): SummaryResult {
@@ -343,18 +340,10 @@ export function parseSummaryResponse(response: string): SummaryResult {
     return { skipped: true, skipReason: skipMatch[1]!.trim() };
   }
 
-  const headlineMatch = response.match(
-    /HEADLINE:\s*(.*?)(?:\n|$)/
-  );
-  const summaryMatch = response.match(
-    /SUMMARY:\s*([\s\S]*?)(?=\nTOPICS:)/
-  );
-  const topicsSection = response.match(
-    /TOPICS:\s*([\s\S]*?)(?=\nOPEN_QUESTIONS:|$)/
-  );
-  const openQuestionsSection = response.match(
-    /OPEN_QUESTIONS:\s*([\s\S]*?)$/
-  );
+  const headlineMatch = response.match(/HEADLINE:\s*(.*?)(?:\n|$)/);
+  const summaryMatch = response.match(/SUMMARY:\s*([\s\S]*?)(?=\nTOPICS:)/);
+  const topicsSection = response.match(/TOPICS:\s*([\s\S]*?)(?=\nOPEN_QUESTIONS:|$)/);
+  const openQuestionsSection = response.match(/OPEN_QUESTIONS:\s*([\s\S]*?)$/);
 
   const headline = headlineMatch ? headlineMatch[1]!.trim() : "";
   const summary = summaryMatch ? summaryMatch[1]!.trim() : response.trim();
@@ -385,7 +374,7 @@ export function upsertJournalEntry(
   db: Database,
   group: SessionGroup,
   result: SummaryResult,
-  modelUsed: string
+  modelUsed: string,
 ): void {
   if (result.skipped) {
     db.prepare(
@@ -396,13 +385,13 @@ export function upsertJournalEntry(
     ON CONFLICT(date, project_id) DO UPDATE SET
       session_ids = excluded.session_ids,
       generated_at = excluded.generated_at
-    `
+    `,
     ).run(
       group.date,
       group.projectId,
       JSON.stringify(group.sessionIds),
       result.skipReason || "No reason given",
-      modelUsed
+      modelUsed,
     );
     return;
   }
@@ -419,7 +408,7 @@ export function upsertJournalEntry(
       open_questions = excluded.open_questions,
       generated_at = excluded.generated_at,
       session_ids = excluded.session_ids
-    `
+    `,
   ).run(
     group.date,
     group.projectId,
@@ -428,7 +417,7 @@ export function upsertJournalEntry(
     result.summary,
     JSON.stringify(result.topics),
     JSON.stringify(result.openQuestions),
-    modelUsed
+    modelUsed,
   );
 }
 
@@ -438,7 +427,7 @@ export async function summarizeGroup(
   db: Database,
   config: Config,
   // Default fires only on the on-demand path; summarizeAll() builds and passes a single instance per batch
-  summarizer: Summarizer = getSummarizer(config)
+  summarizer: Summarizer = getSummarizer(config),
 ): Promise<{ skipped: boolean; skipReason?: string }> {
   const prompt = buildSummaryPrompt(group, config.summary_instructions);
   const responseText = await summarizer.complete(prompt);
@@ -457,9 +446,14 @@ export async function summarizeAll(
   config: Config,
   filterDate?: string,
   filterProject?: string,
-  onProgress?: (done: number, total: number, group: SessionGroup) => void
+  onProgress?: (done: number, total: number, group: SessionGroup) => void,
 ): Promise<{ summarized: number; skipped: number; skipReasons: string[]; errors: string[] }> {
-  const groups = groupSessionsByDateAndProject(db, filterDate, filterProject, config.day_start_hour);
+  const groups = groupSessionsByDateAndProject(
+    db,
+    filterDate,
+    filterProject,
+    config.day_start_hour,
+  );
   let summarized = 0;
   let skipped = 0;
   const skipReasons: string[] = [];

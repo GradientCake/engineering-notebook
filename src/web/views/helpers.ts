@@ -44,10 +44,7 @@ export function formatTimeAmPm(time24: string): string {
  * relative to `now`. Returns a Map preserving insertion order
  * (Today → This Week → Last Week → Older). Empty buckets are omitted.
  */
-export function groupByTimeBucket(
-  dates: string[],
-  now: Date = new Date()
-): Map<string, string[]> {
+export function groupByTimeBucket(dates: string[], now: Date = new Date()): Map<string, string[]> {
   const todayStr = now.toISOString().slice(0, 10);
 
   // Start of this week (Sunday)
@@ -83,9 +80,18 @@ export function groupByTimeBucket(
 }
 
 const PROJECT_COLORS = [
-  "#6366f1", "#8b5cf6", "#ec4899", "#f43f5e",
-  "#f97316", "#eab308", "#22c55e", "#14b8a6",
-  "#06b6d4", "#3b82f6", "#a855f7", "#d946ef",
+  "#6366f1",
+  "#8b5cf6",
+  "#ec4899",
+  "#f43f5e",
+  "#f97316",
+  "#eab308",
+  "#22c55e",
+  "#14b8a6",
+  "#06b6d4",
+  "#3b82f6",
+  "#a855f7",
+  "#d946ef",
 ];
 
 /** Assign a stable color to a project ID via string hash. */

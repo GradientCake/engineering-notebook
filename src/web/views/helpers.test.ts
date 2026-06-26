@@ -1,10 +1,17 @@
-import { describe, test, expect } from "bun:test";
-import { escapeHtml, formatDate, formatDateShort, formatTime, formatTimeAmPm, groupByTimeBucket } from "./helpers";
+import { describe, expect, test } from "bun:test";
+import {
+  escapeHtml,
+  formatDate,
+  formatDateShort,
+  formatTime,
+  formatTimeAmPm,
+  groupByTimeBucket,
+} from "./helpers";
 
 describe("escapeHtml", () => {
   test("escapes HTML entities", () => {
     expect(escapeHtml('<script>"alert&</script>')).toBe(
-      "&lt;script&gt;&quot;alert&amp;&lt;/script&gt;"
+      "&lt;script&gt;&quot;alert&amp;&lt;/script&gt;",
     );
   });
 
@@ -56,7 +63,7 @@ describe("groupByTimeBucket", () => {
 
     const result = groupByTimeBucket(
       [today, lastWeek, olderInRange, older],
-      new Date("2026-02-22T12:00:00Z")
+      new Date("2026-02-22T12:00:00Z"),
     );
 
     expect(result.get("Today")).toEqual([today]);
@@ -65,10 +72,7 @@ describe("groupByTimeBucket", () => {
   });
 
   test("omits empty buckets", () => {
-    const result = groupByTimeBucket(
-      ["2026-02-22"],
-      new Date("2026-02-22T12:00:00Z")
-    );
+    const result = groupByTimeBucket(["2026-02-22"], new Date("2026-02-22T12:00:00Z"));
     expect(result.has("Today")).toBe(true);
     expect(result.has("This Week")).toBe(false);
     expect(result.has("Last Week")).toBe(false);

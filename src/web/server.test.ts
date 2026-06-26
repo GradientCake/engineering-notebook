@@ -1,20 +1,9 @@
-import { describe, test, expect, beforeEach, afterEach } from "bun:test";
-import {
-  existsSync,
-  readFileSync,
-  writeFileSync,
-  mkdtempSync,
-  rmSync,
-} from "fs";
-import { join } from "path";
-import { tmpdir } from "os";
-import { initDb, closeDb } from "../db";
-import {
-  defaultConfig,
-  loadConfig,
-  saveConfig,
-  resolveConfigPath,
-} from "../config";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { defaultConfig, loadConfig, resolveConfigPath, saveConfig } from "../config";
+import { closeDb, initDb } from "../db";
 import { SyncManager } from "../sync";
 import { createApp } from "./server";
 
@@ -53,9 +42,7 @@ describe("server", () => {
   });
 
   /** Build a FormData with all required settings fields plus any extras */
-  function settingsForm(
-    extras: Record<string, string> = {}
-  ): FormData {
+  function settingsForm(extras: Record<string, string> = {}): FormData {
     const form = new FormData();
     form.append("summary_instructions", "");
     form.append("day_start_hour", "5");

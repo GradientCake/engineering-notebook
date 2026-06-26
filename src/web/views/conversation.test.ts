@@ -1,4 +1,4 @@
-import { describe, test, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { renderConversation } from "./conversation";
 
 describe("renderConversation", () => {
@@ -88,6 +88,6 @@ describe("renderConversation", () => {
     ].join("\n");
     const html = renderConversation(md, "peteror", "Codex");
     expect(html).toContain("Codex");
-    expect(html).not.toContain("msg-label\">Claude");
+    expect(html).not.toContain('msg-label">Claude');
   });
 });

@@ -1,4 +1,4 @@
-import { Database } from "bun:sqlite";
+import type { Database } from "bun:sqlite";
 import { escapeHtml, projectColor } from "./helpers";
 import { excludeWhere } from "./projects";
 
@@ -65,12 +65,13 @@ function queryActivity(
   db: Database,
   startDate: string,
   endDate: string,
-  exclude: string[]
+  exclude: string[],
 ): CalendarEntry[] {
   const ex = excludeWhere(exclude);
 
   // Summarized entries
-  const entries = db.query(`
+  const entries = db
+    .query(`
     SELECT je.date, je.project_id, p.display_name, je.headline, je.id as entry_id
     FROM journal_entries je
     JOIN projects p ON je.project_id = p.id
@@ -78,25 +79,34 @@ function queryActivity(
       AND je.headline != ''
       ${ex.sql.replace(/\bid\b/g, "p.id")}
     ORDER BY je.date, p.display_name
-  `).all(startDate, endDate, ...ex.params) as {
-    date: string; project_id: string; display_name: string; headline: string; entry_id: number;
+  `)
+    .all(startDate, endDate, ...ex.params) as {
+    date: string;
+    project_id: string;
+    display_name: string;
+    headline: string;
+    entry_id: number;
   }[];
 
   // Build a set of (date, project_id) that already have entries
-  const covered = new Set(entries.map(e => `${e.date}|${e.project_id}`));
+  const covered = new Set(entries.map((e) => `${e.date}|${e.project_id}`));
 
   // Unsummarized activity from sessions
-  const sessions = db.query(`
+  const sessions = db
+    .query(`
     SELECT date(s.started_at) as date, s.project_id, p.display_name
     FROM sessions s
     JOIN projects p ON s.project_id = p.id
     WHERE date(s.started_at) BETWEEN ? AND ?${ex.sql.replace(/\bid\b/g, "p.id")}
     GROUP BY date(s.started_at), s.project_id
-  `).all(startDate, endDate, ...ex.params) as {
-    date: string; project_id: string; display_name: string;
+  `)
+    .all(startDate, endDate, ...ex.params) as {
+    date: string;
+    project_id: string;
+    display_name: string;
   }[];
 
-  const result: CalendarEntry[] = entries.map(e => ({
+  const result: CalendarEntry[] = entries.map((e) => ({
     date: e.date,
     project_id: e.project_id,
     display_name: e.display_name,
@@ -120,11 +130,7 @@ function queryActivity(
 }
 
 /** Render the Gantt grid HTML for a set of days and entries. */
-function renderGanttGrid(
-  days: string[],
-  entries: CalendarEntry[],
-  today: string
-): string {
+function renderGanttGrid(days: string[], entries: CalendarEntry[], today: string): string {
   // Collect unique projects in display order (most active first)
   const projectActivity = new Map<string, { name: string; count: number }>();
   for (const e of entries) {
@@ -190,7 +196,9 @@ function renderGanttGrid(
         const href = entry.entry_id
           ? `/projects/${encodeURIComponent(project.id)}/${entry.entry_id}`
           : `/projects/${encodeURIComponent(project.id)}`;
-        const title = entry.headline ? escapeHtml(entry.headline) : escapeHtml(project.name || project.id);
+        const title = entry.headline
+          ? escapeHtml(entry.headline)
+          : escapeHtml(project.name || project.id);
         html += `<a class="gantt-bar ${posClass}" href="${href}" title="${title}" style="background:${color}"></a>`;
       }
       html += `</div>`;
@@ -206,7 +214,7 @@ export function renderCalendarPage(
   db: Database,
   mode: "week" | "month",
   refDate: string,
-  exclude: string[]
+  exclude: string[],
 ): string {
   const today = new Date().toISOString().slice(0, 10);
 
@@ -228,11 +236,13 @@ export function renderCalendarPage(
   const entries = queryActivity(db, startDate, endDate, exclude);
 
   // Navigation
-  const prevRef = mode === "week" ? addDays(startDate, -7) : addDays(startDate, -1).slice(0, 7) + "-01";
+  const prevRef =
+    mode === "week" ? addDays(startDate, -7) : addDays(startDate, -1).slice(0, 7) + "-01";
   const nextRef = mode === "week" ? addDays(startDate, 7) : addDays(endDate, 1);
   const period = periodLabel(startDate, endDate, mode);
 
-  const hx = (url: string) => `href="${url}" hx-get="${url}" hx-target="#calendar-page" hx-swap="innerHTML" hx-push-url="true"`;
+  const hx = (url: string) =>
+    `href="${url}" hx-get="${url}" hx-target="#calendar-page" hx-swap="innerHTML" hx-push-url="true"`;
 
   let html = `<div class="calendar-toolbar">`;
   html += `<div class="calendar-arrows">`;
@@ -288,15 +298,21 @@ function icalDate(dateStr: string): string {
 export function renderIcalFeed(db: Database, exclude: string[]): string {
   const ex = excludeWhere(exclude);
 
-  const entries = db.query(`
+  const entries = db
+    .query(`
     SELECT je.id, je.date, je.headline, je.summary, je.generated_at, p.display_name
     FROM journal_entries je
     JOIN projects p ON je.project_id = p.id
     WHERE je.headline != ''${ex.sql.replace(/\bid\b/g, "p.id")}
     ORDER BY je.date DESC
-  `).all(...ex.params) as {
-    id: number; date: string; headline: string; summary: string;
-    generated_at: string; display_name: string;
+  `)
+    .all(...ex.params) as {
+    id: number;
+    date: string;
+    headline: string;
+    summary: string;
+    generated_at: string;
+    display_name: string;
   }[];
 
   const lines: string[] = [

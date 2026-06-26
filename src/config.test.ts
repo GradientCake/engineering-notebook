@@ -1,9 +1,15 @@
-import { describe, test, expect, beforeEach, afterEach } from "bun:test";
-import { loadConfig, saveConfig, defaultConfig, expandPath, resolveDataRobotEndpoint, type Config } from "./config";
-import { mkdtempSync, rmSync, writeFileSync } from "fs";
-import { join } from "path";
-import { homedir } from "os";
-import { tmpdir } from "os";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
+import { join } from "node:path";
+import {
+  type Config,
+  defaultConfig,
+  expandPath,
+  loadConfig,
+  resolveDataRobotEndpoint,
+  saveConfig,
+} from "./config";
 
 describe("config", () => {
   let tempDir: string;

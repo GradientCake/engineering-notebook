@@ -1,8 +1,8 @@
-import { describe, test, expect, beforeEach, afterEach } from "bun:test";
-import { initDb, getDb, closeDb } from "./db";
-import { mkdtempSync, rmSync } from "fs";
-import { join } from "path";
-import { tmpdir } from "os";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { closeDb, getDb, initDb } from "./db";
 
 describe("db", () => {
   let tempDir: string;
@@ -34,18 +34,14 @@ describe("db", () => {
     initDb(dbPath);
     closeDb();
     const db = initDb(dbPath);
-    const tables = db
-      .query("SELECT name FROM sqlite_master WHERE type='table'")
-      .all();
+    const tables = db.query("SELECT name FROM sqlite_master WHERE type='table'").all();
     expect(tables.length).toBeGreaterThanOrEqual(4);
   });
 
   test("getDb returns initialized db", () => {
     initDb(dbPath);
     const db = getDb();
-    const result = db
-      .query("SELECT count(*) as c FROM sessions")
-      .get() as { c: number };
+    const result = db.query("SELECT count(*) as c FROM sessions").get() as { c: number };
     expect(result.c).toBe(0);
   });
 

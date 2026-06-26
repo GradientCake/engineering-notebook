@@ -1,8 +1,8 @@
 #!/usr/bin/env bun
 
-import { loadConfig, expandPath } from "./config";
-import { initDb, closeDb } from "./db";
-import { scanSources, ingestSessions } from "./ingest";
+import { expandPath, loadConfig } from "./config";
+import { closeDb, initDb } from "./db";
+import { ingestSessions, scanSources } from "./ingest";
 
 const command = process.argv[2];
 
@@ -31,9 +31,7 @@ switch (command) {
       });
       sources.push(...syncResult.cachedPaths);
       if (syncResult.errors.length > 0) {
-        console.log(
-          `Sync errors: ${syncResult.errors.length} (continuing with local sources)`
-        );
+        console.log(`Sync errors: ${syncResult.errors.length} (continuing with local sources)`);
       }
     }
 
@@ -43,7 +41,7 @@ switch (command) {
 
     const result = ingestSessions(files, db, force);
     console.log(
-      `Ingested: ${result.ingested}, Skipped: ${result.skipped}, Errors: ${result.errors.length}`
+      `Ingested: ${result.ingested}, Skipped: ${result.skipped}, Errors: ${result.errors.length}`,
     );
     if (result.errors.length > 0) {
       for (const err of result.errors.slice(0, 10)) {
@@ -79,11 +77,19 @@ switch (command) {
     }
 
     const { summarizeAll } = await import("./summarize");
-    const result = await summarizeAll(db, config, filterDate, filterProject, (done, total, group) => {
-      console.log(`[${done + 1}/${total}] Summarizing ${group.projectName} (${group.date})...`);
-    });
+    const result = await summarizeAll(
+      db,
+      config,
+      filterDate,
+      filterProject,
+      (done, total, group) => {
+        console.log(`[${done + 1}/${total}] Summarizing ${group.projectName} (${group.date})...`);
+      },
+    );
 
-    console.log(`Summarized: ${result.summarized}, Skipped: ${result.skipped}, Errors: ${result.errors.length}`);
+    console.log(
+      `Summarized: ${result.summarized}, Skipped: ${result.skipped}, Errors: ${result.errors.length}`,
+    );
     if (result.skipped > 0) {
       for (const reason of result.skipReasons) {
         console.log(`  \u2298 ${reason}`);
@@ -115,7 +121,7 @@ switch (command) {
 
     const port = (() => {
       const portIdx = process.argv.indexOf("--port");
-      return portIdx !== -1 ? parseInt(process.argv[portIdx + 1]!) : config.port;
+      return portIdx !== -1 ? parseInt(process.argv[portIdx + 1]!, 10) : config.port;
     })();
 
     console.log(`Engineering Notebook running at http://localhost:${port}`);

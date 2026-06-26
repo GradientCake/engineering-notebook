@@ -23,7 +23,7 @@ export function createDataRobotSummarizer(config: Config, fetchFn: FetchFn = fet
   if (!token) {
     throw new Error(
       "DATAROBOT_API_TOKEN is not set. Export it (or load via an op:// reference) and retry. " +
-        "Required when provider is \"datarobot\"."
+        'Required when provider is "datarobot".',
     );
   }
   const endpoint = resolveDataRobotEndpoint(config);
@@ -84,7 +84,7 @@ const isEntryActive = (e: CatalogEntry): boolean => (e.isActive ?? e.is_active) 
  *  NON-FATAL: any failure returns a soft warning and never throws. */
 export async function checkDataRobotModel(
   config: Config,
-  fetchFn: FetchFn = fetch
+  fetchFn: FetchFn = fetch,
 ): Promise<string | null> {
   const token = getDataRobotToken();
   if (!token) return null; // missing-token error is surfaced by the summarizer path

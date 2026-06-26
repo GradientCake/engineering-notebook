@@ -28,9 +28,11 @@ function isFullWidth(c: LayoutContent): c is FullWidthContent {
 }
 
 export function renderLayout(title: string, content: LayoutContent): string {
-  const activeTab = isThreePanel(content) ? content.activeTab
-    : isFullWidth(content) ? content.activeTab
-    : (content as SingleContent).activeTab;
+  const activeTab = isThreePanel(content)
+    ? content.activeTab
+    : isFullWidth(content)
+      ? content.activeTab
+      : (content as SingleContent).activeTab;
   const journalActive = activeTab === "journal";
   const projectsActive = activeTab === "projects";
   const calendarActive = activeTab === "calendar";
