@@ -27,7 +27,6 @@ export type ParsedSession = {
 
 type RawRecord = {
   type: string;
-  subtype?: string;
   sessionId?: string;
   cwd?: string;
   version?: string;
@@ -37,7 +36,6 @@ type RawRecord = {
     content: string | ContentBlock[];
   };
   timestamp?: string;
-  uuid?: string;
   isCompactSummary?: boolean;
 };
 
@@ -71,9 +69,6 @@ type CursorRecord = {
 type ContentBlock = {
   type: string;
   text?: string;
-  thinking?: string;
-  name?: string;
-  tool_use_id?: string;
   [key: string]: unknown;
 };
 

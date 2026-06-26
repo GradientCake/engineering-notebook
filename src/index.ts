@@ -131,10 +131,7 @@ switch (command) {
     });
     break;
   }
-  case "config":
-    console.log("TODO: config");
-    break;
   default:
-    console.log("Usage: notebook <ingest|summarize|serve|config>");
+    console.log("Usage: notebook <ingest|summarize|serve>");
     process.exit(1);
 }

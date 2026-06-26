@@ -59,16 +59,6 @@ export function loadConfig(path?: string): Config {
   const raw = readFileSync(configPath, "utf-8");
   const parsed = JSON.parse(raw) as Partial<Config>;
   const config = { ...defaultConfig(), ...parsed };
-
-  // Migrate older default source list to include Codex sessions.
-  if (
-    Array.isArray(parsed.sources) &&
-    parsed.sources.length === 1 &&
-    parsed.sources[0] === "~/.claude/projects"
-  ) {
-    config.sources = defaultConfig().sources;
-  }
-
   return config;
 }
 

@@ -1,12 +1,12 @@
 import { Database } from "bun:sqlite";
 import { mkdirSync } from "node:fs";
-import { homedir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname } from "node:path";
+import { expandPath } from "./config";
 
 let _db: Database | null = null;
 
 export function initDb(dbPath: string): Database {
-  const resolvedPath = dbPath.startsWith("~/") ? join(homedir(), dbPath.slice(2)) : dbPath;
+  const resolvedPath = expandPath(dbPath);
   mkdirSync(dirname(resolvedPath), { recursive: true });
 
   const db = new Database(resolvedPath, { create: true });
@@ -18,7 +18,6 @@ export function initDb(dbPath: string): Database {
       id TEXT PRIMARY KEY,
       path TEXT NOT NULL,
       display_name TEXT NOT NULL DEFAULT '',
-      description TEXT NOT NULL DEFAULT '',
       first_session_at TEXT,
       last_session_at TEXT,
       session_count INTEGER NOT NULL DEFAULT 0
@@ -53,7 +52,6 @@ export function initDb(dbPath: string): Database {
       headline TEXT NOT NULL DEFAULT '',
       summary TEXT NOT NULL,
       topics TEXT NOT NULL DEFAULT '[]',
-      commits TEXT,
       generated_at TEXT NOT NULL,
       model_used TEXT NOT NULL,
       UNIQUE(date, project_id)
@@ -80,12 +78,6 @@ export function initDb(dbPath: string): Database {
 
   _db = db;
   return db;
-}
-
-export function getDb(dbPath?: string): Database {
-  if (_db) return _db;
-  if (!dbPath) throw new Error("Database not initialized — call initDb first");
-  return initDb(dbPath);
 }
 
 export function closeDb(): void {

@@ -55,22 +55,6 @@ describe("config", () => {
     expect(loaded).toEqual(config);
   });
 
-  test("migrates legacy default sources to include Codex sessions", () => {
-    const configPath = join(tempDir, "legacy-config.json");
-    writeFileSync(configPath, JSON.stringify({ sources: ["~/.claude/projects"] }));
-
-    const loaded = loadConfig(configPath);
-    expect(loaded.sources).toEqual(["~/.claude/projects", "~/.codex/sessions"]);
-  });
-
-  test("does not migrate custom single-source configs", () => {
-    const configPath = join(tempDir, "custom-config.json");
-    writeFileSync(configPath, JSON.stringify({ sources: ["/custom/path"] }));
-
-    const loaded = loadConfig(configPath);
-    expect(loaded.sources).toEqual(["/custom/path"]);
-  });
-
   test("defaultConfig has datarobot provider fields", () => {
     const config = defaultConfig();
     expect(config.provider).toBe("claude-code");
