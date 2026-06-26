@@ -111,29 +111,16 @@ export function renderConversation(
 
   for (const msg of merged) {
     const speakerChange = prevRole !== null && prevRole !== msg.role;
-    const bodyClass = msg.role === "user" ? "msg-body-user" : "msg-body-claude";
+    const roleClass = msg.role === "user" ? "msg-user" : "msg-claude";
     const timeAmPm = formatTimeAmPm(msg.time);
 
     const escapedBody = escapeHtml(msg.body);
     // Convert double-newlines to paragraph breaks
     const formattedBody = escapedBody.replace(/\n\n/g, "<br><br>").replace(/\n/g, " ");
 
-    // Insert timestamp after the first line of content
-    // Find the first <br><br> or end of string
-    const firstBreak = formattedBody.indexOf("<br><br>");
-    let bodyWithTime: string;
-    if (firstBreak === -1) {
-      bodyWithTime = `${formattedBody} <span class="msg-time">${timeAmPm}</span>`;
-    } else {
-      bodyWithTime =
-        formattedBody.slice(0, firstBreak) +
-        ` <span class="msg-time">${timeAmPm}</span>` +
-        formattedBody.slice(firstBreak);
-    }
-
-    html += `<div class="msg${speakerChange ? " msg-speaker-change" : ""}">`;
-    html += `<div class="msg-label">${escapeHtml(msg.displayName)}</div>`;
-    html += `<div class="${bodyClass}">${bodyWithTime}</div>`;
+    html += `<div class="msg ${roleClass}${speakerChange ? " msg-speaker-change" : ""}">`;
+    html += `<div class="msg-meta"><span class="msg-label">${escapeHtml(msg.displayName)}</span><span class="msg-time">${timeAmPm}</span></div>`;
+    html += `<div class="msg-body">${formattedBody}</div>`;
     html += `</div>`;
 
     prevRole = msg.role;

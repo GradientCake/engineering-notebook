@@ -76,6 +76,7 @@ export function renderLayout(title: string, content: LayoutContent): string {
   </script>
   <style>
     :root {
+      color-scheme: light;
       /* Palette primitives — DataRobot cool neutrals + purple accent */
       --dr-neutral-0: #ffffff;
       --dr-neutral-50: #fafafc;
@@ -125,6 +126,7 @@ export function renderLayout(title: string, content: LayoutContent): string {
 
     /* Dark theme — overrides semantic role tokens only */
     [data-theme="dark"] {
+      color-scheme: dark;
       --bg: var(--dr-neutral-900);
       --surface: var(--dr-neutral-800);
       --surface-2: var(--dr-neutral-700);
@@ -406,45 +408,36 @@ export function renderLayout(title: string, content: LayoutContent): string {
       text-decoration: underline;
       cursor: pointer;
     }
-    .transcript {
-      padding-left: 88px;
-      position: relative;
+    .msg {
+      padding: 10px 14px;
+      border-radius: 8px;
+      margin-bottom: 6px;
     }
-    .msg { margin-bottom: 10px; position: relative; }
-    .msg-speaker-change { margin-top: 10px; border-top: 1px solid var(--border-subtle); }
-    /* ponytail: gutter label contained via wrap; move it inline above each message
-       if the gutter ever stops earning its place (e.g. heavy mobile use). */
+    .msg-user { background: var(--surface); }
+    .msg-speaker-change { margin-top: 14px; }
+    .msg-meta {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
     .msg-label {
-      position: absolute;
-      left: -84px;
-      top: 0;
-      width: 72px;
-      text-align: right;
       font-weight: 700;
-      font-size: 14px;
+      font-size: 13px;
       color: var(--text);
-      overflow-wrap: break-word;
-    }
-    .msg-body-user {
-      color: var(--text-secondary);
-      line-height: 1.6;
-      font-size: 14px;
-      font-weight: 500;
-      overflow-wrap: break-word;
-    }
-    .msg-body-claude {
-      color: var(--text-muted);
-      line-height: 1.55;
-      font-size: 14px;
-      font-weight: 300;
-      overflow-wrap: break-word;
+      overflow-wrap: anywhere;
     }
     .msg-time {
       font-size: 11px;
       color: var(--text-ghost);
-      margin-left: 6px;
-      font-weight: 400;
     }
+    .msg-body {
+      font-size: 14px;
+      line-height: 1.6;
+      overflow-wrap: break-word;
+    }
+    .msg-user .msg-body { color: var(--text-secondary); }
+    .msg-claude .msg-body { color: var(--text-muted); }
 
     /* Session footer */
     .session-footer {

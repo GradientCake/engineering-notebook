@@ -7,20 +7,21 @@ describe("renderConversation", () => {
     expect(html).toContain("No conversation data");
   });
 
-  test("renders user message with outset label and inline timestamp", () => {
+  test("renders a user turn block with a meta line, label, and timestamp", () => {
     const md = "**User (2026-02-21 17:37):** Fix the login bug";
     const html = renderConversation(md, "peteror");
+    expect(html).toContain("msg-user");
+    expect(html).toContain("msg-meta");
     expect(html).toContain("msg-label");
     expect(html).toContain("peteror");
-    expect(html).toContain("msg-body-user");
     expect(html).toContain("Fix the login bug");
     expect(html).toContain("5:37 PM");
   });
 
-  test("renders Claude message with light weight class", () => {
+  test("renders a claude turn block tagged by role", () => {
     const md = "**Claude (2026-02-21 17:37):** I'll investigate";
     const html = renderConversation(md);
-    expect(html).toContain("msg-body-claude");
+    expect(html).toContain("msg-claude");
     expect(html).toContain("Claude");
   });
 
